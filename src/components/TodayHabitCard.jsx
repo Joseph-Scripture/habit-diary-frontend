@@ -79,12 +79,12 @@ export default function TodayHabitCard({ habit, pendingAction, onMarkDone, onCle
       : t('skipBudgetNone')
 
   const handleDoneClick = () => {
-    if (pending || !actionable) return
-    if (done) {
-      onClearCheckIn(habit)
-      return
-    }
+    if (pending || !actionable || done || skipped) return
     if (measurable) {
+      if (amountOpen) {
+        amountRef.current?.focus()
+        return
+      }
       setAmountError(null)
       setAmountValue(
         checkIn?.amount !== null && checkIn?.amount !== undefined
@@ -120,7 +120,7 @@ export default function TodayHabitCard({ habit, pendingAction, onMarkDone, onCle
 
   return (
     <article
-      className={`habit ${pending ? 'is-pending' : ''} ${done ? 'is-done' : ''}`}
+      className={`habit ${pending ? 'is-pending' : ''} ${done ? 'is-done' : ''} ${skipped ? 'is-skipped' : ''}`}
       aria-busy={pending || undefined}
     >
       <div className={`habit-icon ${habitAccentFor(habit.id)}`} aria-hidden="true">
@@ -154,40 +154,74 @@ export default function TodayHabitCard({ habit, pendingAction, onMarkDone, onCle
 
       <div className="habit-actions">
         {actionable ? (
-          <>
-            <button
-              type="button"
-              className={`check-btn ${done ? 'done' : ''}`}
-              aria-pressed={done}
-              aria-label={done ? t('clearDoneAria', { title: habit.title }) : t('markDoneAria', { title: habit.title })}
-              aria-busy={pendingAction === 'done' || undefined}
-              onClick={handleDoneClick}
-              disabled={pending}
-            >
-              <i
-                className={`fa-solid ${pendingAction === 'done' ? 'fa-circle-notch fa-spin' : 'fa-check'}`}
-                aria-hidden="true"
-              />
-              <span>{done ? t('doneLabel') : t('markDone')}</span>
-            </button>
-            <button
-              type="button"
-              className={`skip-btn ${skipped ? 'is-active' : ''}`}
-              aria-pressed={skipped}
-              aria-label={skipped ? t('clearSkipAria', { title: habit.title }) : t('skipAria', { title: habit.title })}
-              aria-busy={pendingAction === 'skip' || undefined}
-              onClick={() => {
-                if (!pending && actionable) onToggleSkip(habit)
-              }}
-              disabled={pending || skipExhausted}
-              title={skipExhausted ? t('skipBudgetNone') : undefined}
-            >
-              {pendingAction === 'skip' ? (
-                <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />
-              ) : null}
-              <span>{t('skipButton')}</span>
-            </button>
-          </>
+          done || skipped ? (
+            <>
+              <span
+                className={`habit-state ${done ? 'habit-state-done' : 'habit-state-skipped'}`}
+              >
+                <i
+                  className={`fa-solid ${done ? 'fa-check' : 'fa-forward'}`}
+                  aria-hidden="true"
+                />
+                <span>{done ? t('doneLabel') : t('skippedLabel')}</span>
+              </span>
+              <button
+                type="button"
+                className="undo-btn"
+                aria-label={
+                  done
+                    ? t('undoDoneAria', { title: habit.title })
+                    : t('undoSkipAria', { title: habit.title })
+                }
+                aria-busy={pendingAction === 'clear' || undefined}
+                onClick={() => {
+                  if (!pending && actionable) onClearCheckIn(habit)
+                }}
+                disabled={pending}
+              >
+                <i
+                  className={`fa-solid ${pendingAction === 'clear' ? 'fa-circle-notch fa-spin' : 'fa-rotate-left'}`}
+                  aria-hidden="true"
+                />
+                <span>{t('undoButton')}</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="check-btn"
+                aria-pressed="false"
+                aria-label={t('markDoneAria', { title: habit.title })}
+                aria-busy={pendingAction === 'done' || pendingAction === 'clear' || undefined}
+                onClick={handleDoneClick}
+                disabled={pending}
+              >
+                <i
+                  className={`fa-solid ${pendingAction === 'done' || pendingAction === 'clear' ? 'fa-circle-notch fa-spin' : 'fa-check'}`}
+                  aria-hidden="true"
+                />
+                <span>{t('markDone')}</span>
+              </button>
+              <button
+                type="button"
+                className="skip-btn"
+                aria-pressed="false"
+                aria-label={t('skipAria', { title: habit.title })}
+                aria-busy={pendingAction === 'skip' || undefined}
+                onClick={() => {
+                  if (!pending && actionable) onToggleSkip(habit)
+                }}
+                disabled={pending || skipExhausted || amountOpen}
+                title={skipExhausted ? t('skipBudgetNone') : undefined}
+              >
+                {pendingAction === 'skip' ? (
+                  <i className="fa-solid fa-circle-notch fa-spin" aria-hidden="true" />
+                ) : null}
+                <span>{t('skipButton')}</span>
+              </button>
+            </>
+          )
         ) : (
           <span className={`chip ${paused ? 'chip-amber' : ''}`}>
             {paused ? t('pausedChip') : t('notScheduledNote')}

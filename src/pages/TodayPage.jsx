@@ -204,7 +204,7 @@ export default function TodayPage() {
   const markDone = useCallback(
     async (habit, amount) => {
       const current = dataRef.current
-      if (!current) return false
+      if (!current || habit.todayCheckIn?.status) return false
       const payload = { status: 'done' }
       if (amount !== undefined && amount !== null) payload.amount = amount
       const optimisticCheckIn = {
@@ -223,6 +223,7 @@ export default function TodayPage() {
 
   const clearCheckIn = useCallback(
     async (habit) => {
+      if (!habit.todayCheckIn?.status) return false
       return applyCheckIn(habit, 'clear', null, null, {
         key: 'checkInAnnounceCleared',
         vars: { title: habit.title },
@@ -233,9 +234,7 @@ export default function TodayPage() {
 
   const toggleSkip = useCallback(
     async (habit) => {
-      if (habit.todayCheckIn?.status === 'skipped') {
-        return clearCheckIn(habit)
-      }
+      if (habit.todayCheckIn?.status) return false
       const current = dataRef.current
       if (!current) return false
       const optimisticCheckIn = {
@@ -249,7 +248,7 @@ export default function TodayPage() {
         vars: { title: habit.title },
       })
     },
-    [applyCheckIn, clearCheckIn],
+    [applyCheckIn],
   )
 
   const toggleTask = useCallback(
