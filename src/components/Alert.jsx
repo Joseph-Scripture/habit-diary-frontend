@@ -5,7 +5,7 @@ const ICONS = {
   warning: 'fa-triangle-exclamation',
 }
 
-export default function Alert({ variant = 'error', title, children, className = '' }) {
+export default function Alert({ variant = 'error', title, children, className = '', onDismiss, dismissLabel = 'Dismiss' }) {
   const role = variant === 'error' ? 'alert' : 'status'
   const live = variant === 'error' ? 'assertive' : 'polite'
   return (
@@ -15,6 +15,17 @@ export default function Alert({ variant = 'error', title, children, className = 
         {title ? <p className="alert-title">{title}</p> : null}
         {children ? <div className="alert-message">{children}</div> : null}
       </div>
+      {onDismiss ? (
+        <button
+          type="button"
+          className="alert-dismiss"
+          onClick={onDismiss}
+          aria-label={dismissLabel}
+          title={dismissLabel}
+        >
+          <i className="fa-solid fa-xmark" aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   )
 }

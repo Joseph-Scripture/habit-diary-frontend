@@ -1,22 +1,45 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import AppShell from './components/AppShell.jsx'
 import { GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx'
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
-import HomePage from './pages/HomePage.jsx'
+import TodayPage from './pages/TodayPage.jsx'
+import ComingSoonPage from './pages/ComingSoonPage.jsx'
 
 export default function App() {
   return (
     <Routes>
       <Route
-        path="/"
         element={
           <ProtectedRoute>
-            <HomePage />
+            <AppShell />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route path="/" element={<TodayPage />} />
+        <Route
+          path="/goals"
+          element={<ComingSoonPage titleKey="navGoals" icon="fa-bullseye" />}
+        />
+        <Route
+          path="/habits"
+          element={<ComingSoonPage titleKey="navHabits" icon="fa-list-check" />}
+        />
+        <Route
+          path="/journal"
+          element={<ComingSoonPage titleKey="navJournal" icon="fa-book-open" />}
+        />
+        <Route
+          path="/ai"
+          element={<ComingSoonPage titleKey="navAi" icon="fa-wand-magic-sparkles" />}
+        />
+        <Route
+          path="/settings"
+          element={<ComingSoonPage titleKey="navSettings" icon="fa-gear" />}
+        />
+      </Route>
       <Route
         path="/login"
         element={

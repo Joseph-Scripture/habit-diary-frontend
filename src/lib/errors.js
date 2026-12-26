@@ -36,7 +36,14 @@ export function describeApiError(err, t) {
     return { banner: t('errInvalidToken'), fieldErrors: {} }
   }
 
-  if (err.code === 'rate_limited') {
+  if (err.code === 'rate_limited' || err.code === 'ai_rate_limited') {
+    const banner = err.retryAfter
+      ? t('errRateLimited', { seconds: err.retryAfter })
+      : t('errRateLimitedGeneric')
+    return { banner, fieldErrors: {} }
+  }
+
+  if (err.status === 429) {
     const banner = err.retryAfter
       ? t('errRateLimited', { seconds: err.retryAfter })
       : t('errRateLimitedGeneric')
@@ -45,6 +52,34 @@ export function describeApiError(err, t) {
 
   if (err.code === 'csrf_failed') {
     return { banner: t('errCsrf'), fieldErrors: {} }
+  }
+
+  if (err.code === 'skip_budget_exhausted') {
+    return { banner: t('errSkipBudget'), fieldErrors: {} }
+  }
+
+  if (err.code === 'habit_archived') {
+    return { banner: t('errHabitArchived'), fieldErrors: {} }
+  }
+
+  if (err.code === 'goal_archived') {
+    return { banner: t('errGoalArchived'), fieldErrors: {} }
+  }
+
+  if (err.code === 'amount_required') {
+    return { banner: t('errAmountRequired'), fieldErrors: {} }
+  }
+
+  if (err.code === 'amount_not_allowed' || err.code === 'invalid_amount') {
+    return { banner: t('errAmountInvalid'), fieldErrors: {} }
+  }
+
+  if (err.code === 'checkin_before_start' || err.code === 'checkin_in_future') {
+    return { banner: t('errCheckInDate'), fieldErrors: {} }
+  }
+
+  if (err.code === 'not_found' || err.status === 404) {
+    return { banner: t('errNotFound'), fieldErrors: {} }
   }
 
   if (err.status === 403) {
@@ -65,7 +100,30 @@ export function describeApiError(err, t) {
       } else if (field === 'name') mapped.name = list[0]
       else if (field === 'token') mapped.token = t('errTokenRequiredServer')
       else if (field === 'request') mapped._form = list[0]
-      else mapped[field] = list[0]
+      else if (field === 'title') {
+        const first = String(list[0] || '').toLowerCase()
+        if (first.includes('required')) mapped.title = t('errHabitTitleRequired')
+        else if (first.includes('200')) mapped.title = t('errHabitTitleLong')
+        else mapped.title = t('errHabitTitleInvalid')
+      } else if (field === 'schedule.unit' || field === 'unit') {
+        const first = String(list[0] || '').toLowerCase()
+        mapped[field] = first.includes('required')
+          ? t('errUnitRequired')
+          : first.includes('40')
+            ? t('errUnitLong')
+            : t('errUnitRequired')
+      } else if (field === 'schedule.targetAmount' || field === 'targetAmount') {
+        const first = String(list[0] || '').toLowerCase()
+        mapped[field] = first.includes('required')
+          ? t('errTargetRequired')
+          : t('errTargetInvalid')
+      } else if (field === 'schedule.timesPerWeek' || field === 'timesPerWeek') {
+        mapped[field] = t('errTimesPerWeek')
+      } else if (field === 'schedule.skipsPerMonth' || field === 'skipsPerMonth') {
+        mapped[field] = t('errSkipsPerMonth')
+      } else if (field === 'amount') {
+        mapped[field] = t('errAmountInvalid')
+      } else mapped[field] = list[0]
     }
     return {
       banner: mapped._form || (Object.keys(mapped).length ? t('errFixFields') : t('errValidation')),

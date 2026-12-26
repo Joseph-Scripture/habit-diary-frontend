@@ -73,7 +73,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout busy={submitting}>
       <header className="auth-head">
         <div className="auth-head-icon" aria-hidden="true">
           <i className="fa-solid fa-user-plus" />

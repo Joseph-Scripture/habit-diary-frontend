@@ -188,5 +188,5 @@ export default function ResetPasswordPage() {
     )
   }
 
-  return <AuthLayout>{content}</AuthLayout>
+  return <AuthLayout busy={submitting}>{content}</AuthLayout>
 }

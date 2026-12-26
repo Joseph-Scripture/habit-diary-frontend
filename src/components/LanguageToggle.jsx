@@ -10,7 +10,7 @@ export default function LanguageToggle() {
       type="button"
       className="btn btn-ghost btn-sm lang-toggle"
       onClick={toggleLang}
-      aria-label={`${t('languageLabel')}: ${lang === 'en' ? 'English' : 'Français'} — switch to ${nextLabel}`}
+      aria-label={`${t('languageLabel')}: ${lang === 'en' ? 'English' : 'Français'} — ${t('languageSwitchTo', { language: nextLabel })}`}
     >
       <i className="fa-solid fa-language" aria-hidden="true" />
       <span aria-hidden="true">{lang === 'en' ? 'EN' : 'FR'}</span>

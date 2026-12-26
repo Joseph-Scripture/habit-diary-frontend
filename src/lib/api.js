@@ -75,3 +75,22 @@ export const authApi = {
   forgotPassword: (payload) => apiFetch('/v1/auth/forgot-password', { method: 'POST', body: payload }),
   resetPassword: (payload) => apiFetch('/v1/auth/reset-password', { method: 'POST', body: payload }),
 }
+
+export const todayApi = {
+  get: (signal) => apiFetch('/v1/today', { signal }),
+}
+
+export const habitsApi = {
+  list: (signal) => apiFetch('/v1/habits', { signal }),
+  create: (payload) => apiFetch('/v1/habits', { method: 'POST', body: payload }),
+}
+
+export const checkInsApi = {
+  upsert: (habitId, day, payload) =>
+    apiFetch(`/v1/check-ins/${habitId}/${day}`, { method: 'PUT', body: payload }),
+  remove: (habitId, day) => apiFetch(`/v1/check-ins/${habitId}/${day}`, { method: 'DELETE' }),
+}
+
+export const tasksApi = {
+  update: (taskId, payload) => apiFetch(`/v1/tasks/${taskId}`, { method: 'PATCH', body: payload }),
+}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, authApi } from '../lib/api.js'
 
 const AuthContext = createContext(null)
@@ -6,35 +6,47 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [bootstrapError, setBootstrapError] = useState(null)
   const [justLoggedOut, setJustLoggedOut] = useState(false)
+  const checkRunRef = useRef(0)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-    ;(async () => {
-      try {
-        const data = await authApi.me(controller.signal)
-        if (active) setUser(data?.user ?? null)
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          if (active) setUser(null)
-        } else if (err?.name !== 'AbortError') {
-          if (active) setUser(null)
-        }
-      } finally {
-        if (active) setLoading(false)
+  const checkSession = useCallback(async () => {
+    const run = checkRunRef.current + 1
+    checkRunRef.current = run
+    setLoading(true)
+    setBootstrapError(null)
+    try {
+      const data = await authApi.me()
+      if (run !== checkRunRef.current) return null
+      setUser(data?.user ?? null)
+      return data?.user ?? null
+    } catch (err) {
+      if (run !== checkRunRef.current) return null
+      if (err?.name === 'AbortError') return null
+      if (err instanceof ApiError && err.status === 401) {
+        setUser(null)
+        return null
       }
-    })()
-    return () => {
-      active = false
-      controller.abort()
+      // Network or rate-limit failures should not silently sign the user out.
+      setBootstrapError(err)
+      return null
+    } finally {
+      if (run === checkRunRef.current) setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    checkSession()
+    return () => {
+      checkRunRef.current += 1
+    }
+  }, [checkSession])
 
   const login = useCallback(async (credentials) => {
     await authApi.login(credentials)
     const data = await authApi.me()
     setJustLoggedOut(false)
+    setBootstrapError(null)
     setUser(data?.user ?? null)
     return data?.user ?? null
   }, [])
@@ -52,6 +64,7 @@ export function AuthProvider({ children }) {
   const refresh = useCallback(async () => {
     try {
       const data = await authApi.me()
+      setBootstrapError(null)
       setUser(data?.user ?? null)
       return data?.user ?? null
     } catch (err) {
@@ -61,8 +74,19 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, justLoggedOut, login, register, logout, refresh, setUser }),
-    [user, loading, justLoggedOut, login, register, logout, refresh],
+    () => ({
+      user,
+      loading,
+      justLoggedOut,
+      bootstrapError,
+      retryBootstrap: checkSession,
+      login,
+      register,
+      logout,
+      refresh,
+      setUser,
+    }),
+    [user, loading, justLoggedOut, bootstrapError, checkSession, login, register, logout, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

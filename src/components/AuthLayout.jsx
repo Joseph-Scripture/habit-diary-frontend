@@ -1,7 +1,8 @@
 import { useI18n } from '../lib/i18n.jsx'
 import LanguageToggle from './LanguageToggle.jsx'
+import ShimmerBar from './ShimmerBar.jsx'
 
-export default function AuthLayout({ children }) {
+export default function AuthLayout({ children, busy = false }) {
   const { t } = useI18n()
 
   return (
@@ -68,7 +69,10 @@ export default function AuthLayout({ children }) {
         </div>
 
         <div className="auth-card-wrap">
-          <div className="auth-card">{children}</div>
+          <div className={`auth-card ${busy ? 'is-busy' : ''}`} aria-busy={busy || undefined}>
+            <ShimmerBar active={busy} />
+            {children}
+          </div>
           <p className="auth-privacy">
             <i className="fa-solid fa-shield-halved" aria-hidden="true" /> {t('footerPrivacy')}
           </p>
