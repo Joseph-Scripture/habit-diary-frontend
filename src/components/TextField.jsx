@@ -40,11 +40,10 @@ export default function TextField({
         {optionalLabel ? <span className="field-optional">{optionalLabel}</span> : null}
       </label>
       <div className="input-shell">
-        {icon ? <i className={`fa-solid ${icon} input-icon`} aria-hidden="true" /> : null}
         <input
           id={fieldId}
           ref={inputRef}
-          className="input"
+          className={`input${icon ? ' has-icon' : ''}${suffix ? ' has-suffix' : ''}`}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy}
           aria-required={required || undefined}
@@ -59,6 +58,7 @@ export default function TextField({
             onAnimationStart?.(event)
           }}
         />
+        {icon ? <i className={`fa-solid ${icon} input-icon`} aria-hidden="true" /> : null}
         {suffix}
       </div>
       {hint && !error ? (

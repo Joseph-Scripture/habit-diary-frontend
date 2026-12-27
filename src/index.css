@@ -206,7 +206,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; color: #374151; }
 .field-optional { font-size: 11px; font-weight: 500; color: var(--faint); }
-.input-shell { position: relative; display: flex; align-items: center; }
+.input-shell { position: relative; display: flex; align-items: center; isolation: isolate; }
 .input {
   width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong); background: var(--surface); font-size: 15px;
@@ -219,19 +219,40 @@ ul { margin: 0; padding: 0; list-style: none; }
   from { opacity: 1; }
   to { opacity: 1; }
 }
-.input:-webkit-autofill { animation: autofillSync 1ms both; }
+/* Chrome paints autofill on a special layer above the input. Apply our own
+   surface color and keep the field readable; icons are stacked above it. */
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  animation: autofillSync 1ms both;
+  transition: background-color 9999s var(--ease) 0s;
+}
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+}
+.input:-webkit-autofill:focus {
+  border-color: var(--primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset, 0 0 0 4px rgba(15, 118, 110, .16);
+  box-shadow: 0 0 0 1000px var(--surface) inset, 0 0 0 4px rgba(15, 118, 110, .16);
+}
+.input:autofill { background-color: var(--surface) !important; color: var(--ink) !important; }
 
 .input-icon {
   position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
-  color: var(--faint); font-size: 13px; pointer-events: none;
-  transition: color var(--dur) var(--ease);
+  z-index: 2; display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; color: var(--faint); font-size: 13px; line-height: 1;
+  pointer-events: none; transition: color var(--dur) var(--ease);
 }
 .input-shell:focus-within .input-icon { color: var(--primary); }
-.input-shell:has(.input-icon) .input { padding-left: 38px; }
-.input-shell:has(.input-action) .input { padding-right: 48px; }
+.input.has-icon { padding-left: 38px; }
+.input.has-suffix { padding-right: 48px; }
 .input-action {
   position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
-  width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent;
+  z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent;
   color: var(--muted); display: grid; place-items: center; font-size: 14px;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -240,6 +261,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .field.has-error .input { border-color: var(--coral); background: #FFFDFC; }
 .field.has-error .input:focus { box-shadow: 0 0 0 4px rgba(185, 58, 32, .14); }
+.field.has-error .input:-webkit-autofill,
+.field.has-error .input:-webkit-autofill:hover {
+  -webkit-box-shadow: 0 0 0 1000px #FFFDFC inset;
+  box-shadow: 0 0 0 1000px #FFFDFC inset;
+}
+.field.has-error .input:-webkit-autofill:focus {
+  border-color: var(--coral);
+  -webkit-box-shadow: 0 0 0 1000px #FFFDFC inset, 0 0 0 4px rgba(185, 58, 32, .14);
+  box-shadow: 0 0 0 1000px #FFFDFC inset, 0 0 0 4px rgba(185, 58, 32, .14);
+}
+.field.has-error .input:autofill { background-color: #FFFDFC !important; }
 .field.has-error .input-icon { color: var(--coral); }
 .field-hint { font-size: 11.5px; color: var(--muted); }
 .field-error {
