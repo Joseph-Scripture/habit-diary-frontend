@@ -8,6 +8,7 @@ import GoalFormModal from '../components/GoalFormModal.jsx'
 import LanguageToggle from '../components/LanguageToggle.jsx'
 import SegmentedControl from '../components/SegmentedControl.jsx'
 import ShimmerBar from '../components/ShimmerBar.jsx'
+import YearDropdown from '../components/YearDropdown.jsx'
 import { WorkspaceSkeleton } from '../components/Skeleton.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { ApiError, goalsApi, todayApi } from '../lib/api.js'
@@ -23,6 +24,7 @@ export default function GoalsPage() {
   const [tab, setTab] = useState('active')
   const [year, setYear] = useState('all')
   const [items, setItems] = useState([])
+  const [knownYears, setKnownYears] = useState([])
   const [nextCursor, setNextCursor] = useState(null)
   const [status, setStatus] = useState('loading')
   const [loadingMore, setLoadingMore] = useState(false)
@@ -68,7 +70,16 @@ export default function GoalsPage() {
           signal: controller.signal,
         })
         if (!active) return
-        setItems(Array.isArray(result?.items) ? result.items : [])
+        const responseItems = Array.isArray(result?.items) ? result.items : []
+        setItems(responseItems)
+        if (responseItems.length > 0) {
+          setKnownYears((prev) => {
+            const merged = new Set(prev)
+            for (const goal of responseItems) if (goal.year) merged.add(goal.year)
+            const next = [...merged].sort((a, b) => b - a)
+            return next.length === prev.length ? prev : next
+          })
+        }
         setNextCursor(result?.nextCursor || null)
         setStatus('ready')
       } catch (err) {
@@ -118,11 +129,11 @@ export default function GoalsPage() {
   const diaryYear = today?.diaryDay ? Number(String(today.diaryDay).slice(0, 4)) : null
 
   const yearOptions = useMemo(() => {
-    const years = new Set()
+    const years = new Set(knownYears)
     if (diaryYear) years.add(diaryYear)
     for (const goal of items) if (goal.year) years.add(goal.year)
     return [...years].sort((a, b) => b - a)
-  }, [items, diaryYear])
+  }, [knownYears, items, diaryYear])
 
   const totals = useMemo(() => {
     const sum = { goals: items.length, milestones: 0, habits: 0, tasks: 0 }
@@ -270,25 +281,16 @@ export default function GoalsPage() {
                 { value: 'archived', label: t('goalFilterArchived'), icon: 'fa-box-archive' },
               ]}
             />
-            <label className="inline-actions small muted" style={{ fontWeight: 600 }}>
-              <span>{t('goalYearFilter')}</span>
-              <select
-                className="select-sm"
-                aria-label={t('goalYearFilter')}
-                value={year}
-                onChange={(event) => {
-                  setYear(event.target.value)
-                  setNotice(null)
-                }}
-              >
-                <option value="all">{t('goalAllYears')}</option>
-                {yearOptions.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <YearDropdown
+              value={year}
+              years={yearOptions}
+              onChange={(next) => {
+                setYear(next)
+                setNotice(null)
+              }}
+              label={t('goalYearFilter')}
+              allLabel={t('goalAllYears')}
+            />
           </div>
 
           {items.length === 0 ? (
