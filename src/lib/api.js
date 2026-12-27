@@ -12,6 +12,16 @@ export class ApiError extends Error {
   }
 }
 
+export function buildQuery(params = {}) {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue
+    search.set(key, String(value))
+  }
+  const query = search.toString()
+  return query ? `?${query}` : ''
+}
+
 async function parseBody(response) {
   const contentType = response.headers.get('content-type') || ''
   if (!contentType.includes('application/json')) return null
@@ -71,9 +81,16 @@ export const authApi = {
   register: (payload) => apiFetch('/v1/auth/register', { method: 'POST', body: payload }),
   login: (payload) => apiFetch('/v1/auth/login', { method: 'POST', body: payload }),
   logout: () => apiFetch('/v1/auth/logout', { method: 'POST' }),
+  logoutAll: () => apiFetch('/v1/auth/logout-all', { method: 'POST' }),
+  deleteAccount: (password) => apiFetch('/v1/auth/account', { method: 'DELETE', body: { password } }),
   me: (signal) => apiFetch('/v1/auth/me', { signal }),
   forgotPassword: (payload) => apiFetch('/v1/auth/forgot-password', { method: 'POST', body: payload }),
   resetPassword: (payload) => apiFetch('/v1/auth/reset-password', { method: 'POST', body: payload }),
+}
+
+export const profileApi = {
+  get: (signal) => apiFetch('/v1/me', { signal }),
+  update: (payload) => apiFetch('/v1/me', { method: 'PATCH', body: payload }),
 }
 
 export const todayApi = {
@@ -81,16 +98,91 @@ export const todayApi = {
 }
 
 export const habitsApi = {
-  list: (signal) => apiFetch('/v1/habits', { signal }),
+  list: ({ includeArchived, signal } = {}) =>
+    apiFetch(`/v1/habits${buildQuery({ includeArchived: includeArchived ? 'true' : undefined })}`, { signal }),
   create: (payload) => apiFetch('/v1/habits', { method: 'POST', body: payload }),
+  get: (habitId, signal) => apiFetch(`/v1/habits/${habitId}`, { signal }),
+  update: (habitId, payload) => apiFetch(`/v1/habits/${habitId}`, { method: 'PATCH', body: payload }),
+  remove: (habitId) => apiFetch(`/v1/habits/${habitId}`, { method: 'DELETE' }),
+  updateMonth: (habitId, monthId, payload) =>
+    apiFetch(`/v1/habits/${habitId}/months/${monthId}`, { method: 'PATCH', body: payload }),
+  listSchedules: (habitId, signal) => apiFetch(`/v1/habits/${habitId}/schedules`, { signal }),
+  addSchedule: (habitId, payload) =>
+    apiFetch(`/v1/habits/${habitId}/schedules`, { method: 'POST', body: payload }),
+  getEffectiveSchedule: (habitId, { day, signal } = {}) =>
+    apiFetch(`/v1/habits/${habitId}/schedules/effective${buildQuery({ day })}`, { signal }),
+  updateSchedule: (habitId, effectiveFrom, payload) =>
+    apiFetch(`/v1/habits/${habitId}/schedules/${effectiveFrom}`, { method: 'PATCH', body: payload }),
+  getProgress: (habitId, { month, signal } = {}) =>
+    apiFetch(`/v1/habits/${habitId}/progress${buildQuery({ month })}`, { signal }),
+  getCalendar: (habitId, { month, signal } = {}) =>
+    apiFetch(`/v1/habits/${habitId}/calendar${buildQuery({ month })}`, { signal }),
+  listCheckIns: (habitId, { from, to, signal } = {}) =>
+    apiFetch(`/v1/habits/${habitId}/check-ins${buildQuery({ from, to })}`, { signal }),
+  upsertCheckIn: (habitId, payload) =>
+    apiFetch(`/v1/habits/${habitId}/check-ins`, { method: 'PUT', body: payload }),
 }
 
 export const checkInsApi = {
+  get: (habitId, day, signal) => apiFetch(`/v1/check-ins/${habitId}/${day}`, { signal }),
   upsert: (habitId, day, payload) =>
     apiFetch(`/v1/check-ins/${habitId}/${day}`, { method: 'PUT', body: payload }),
   remove: (habitId, day) => apiFetch(`/v1/check-ins/${habitId}/${day}`, { method: 'DELETE' }),
 }
 
+export const goalsApi = {
+  list: ({ year, archived, limit, cursor, signal } = {}) =>
+    apiFetch(
+      `/v1/goals${buildQuery({
+        year,
+        archived: archived === undefined ? undefined : archived ? 'true' : 'false',
+        limit,
+        cursor,
+      })}`,
+      { signal },
+    ),
+  create: (payload) => apiFetch('/v1/goals', { method: 'POST', body: payload }),
+  get: (goalId, signal) => apiFetch(`/v1/goals/${goalId}`, { signal }),
+  update: (goalId, payload) => apiFetch(`/v1/goals/${goalId}`, { method: 'PATCH', body: payload }),
+  remove: (goalId) => apiFetch(`/v1/goals/${goalId}`, { method: 'DELETE' }),
+}
+
+export const milestonesApi = {
+  list: (goalId, signal) => apiFetch(`/v1/goals/${goalId}/milestones`, { signal }),
+  create: (goalId, payload) =>
+    apiFetch(`/v1/goals/${goalId}/milestones`, { method: 'POST', body: payload }),
+  reorder: (goalId, milestoneIds) =>
+    apiFetch(`/v1/goals/${goalId}/milestones/order`, {
+      method: 'PUT',
+      body: { milestoneIds },
+    }),
+  get: (milestoneId, signal) => apiFetch(`/v1/milestones/${milestoneId}`, { signal }),
+  update: (milestoneId, payload) =>
+    apiFetch(`/v1/milestones/${milestoneId}`, { method: 'PATCH', body: payload }),
+  remove: (milestoneId) => apiFetch(`/v1/milestones/${milestoneId}`, { method: 'DELETE' }),
+}
+
 export const tasksApi = {
+  list: (goalId, { milestoneId, status, due, limit, cursor, signal } = {}) =>
+    apiFetch(
+      `/v1/goals/${goalId}/tasks${buildQuery({ milestoneId, status, due, limit, cursor })}`,
+      { signal },
+    ),
+  create: (goalId, payload) =>
+    apiFetch(`/v1/goals/${goalId}/tasks`, { method: 'POST', body: payload }),
+  get: (taskId, signal) => apiFetch(`/v1/tasks/${taskId}`, { signal }),
   update: (taskId, payload) => apiFetch(`/v1/tasks/${taskId}`, { method: 'PATCH', body: payload }),
+  remove: (taskId) => apiFetch(`/v1/tasks/${taskId}`, { method: 'DELETE' }),
+}
+
+export const journalApi = {
+  listMonth: (month, signal) => apiFetch(`/v1/journal${buildQuery({ month })}`, { signal }),
+  get: (day, signal) => apiFetch(`/v1/journal/${day}`, { signal }),
+  save: (day, body) => apiFetch(`/v1/journal/${day}`, { method: 'PUT', body: { body } }),
+  remove: (day) => apiFetch(`/v1/journal/${day}`, { method: 'DELETE' }),
+}
+
+export const aiApi = {
+  suggestions: (payload, signal) =>
+    apiFetch('/v1/ai/suggestions', { method: 'POST', body: payload, signal }),
 }

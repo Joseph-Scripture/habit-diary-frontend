@@ -75,3 +75,88 @@ export function habitAccentFor(id) {
 export function habitIconFor(id) {
   return HABIT_ICONS[Math.abs(Number(id) || 0) % HABIT_ICONS.length]
 }
+
+export function formatMonthYear(monthInput, lang) {
+  const month = typeof monthInput === 'string' ? monthInput.slice(0, 7) : ''
+  const date = diaryDayToDate(`${month}-01`)
+  if (!date) return ''
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date)
+}
+
+export function formatMonthShort(monthInput, lang) {
+  const month = typeof monthInput === 'string' ? monthInput.slice(0, 7) : ''
+  const date = diaryDayToDate(`${month}-01`)
+  if (!date) return ''
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  return new Intl.DateTimeFormat(locale, { month: 'short' }).format(date)
+}
+
+export function formatMonthDay(day, lang) {
+  const date = diaryDayToDate(day)
+  if (!date) return ''
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(date)
+}
+
+export function formatFullDay(day, lang) {
+  const date = diaryDayToDate(day)
+  if (!date) return ''
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(date)
+}
+
+export function formatLongDay(day, lang) {
+  const date = diaryDayToDate(day)
+  if (!date) return ''
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
+
+export function monthOfDay(day) {
+  return typeof day === 'string' && /^\d{4}-\d{2}/.test(day) ? day.slice(0, 7) : ''
+}
+
+export function addMonthsToMonth(month, delta) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return month
+  const [year, mon] = month.split('-').map(Number)
+  const index = year * 12 + (mon - 1) + delta
+  const nextYear = Math.floor(index / 12)
+  const nextMon = (index % 12) + 1
+  return `${String(nextYear).padStart(4, '0')}-${String(nextMon).padStart(2, '0')}`
+}
+
+export function daysInMonth(month) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return 0
+  const [year, mon] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, mon, 0)).getUTCDate()
+}
+
+// Offset of the 1st day of month from Monday (0) to Sunday (6).
+export function monthStartOffsetMonday(month) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return 0
+  const [year, mon] = month.split('-').map(Number)
+  const day = new Date(Date.UTC(year, mon - 1, 1)).getUTCDay()
+  return (day + 6) % 7
+}
+
+export function buildDay(month, dayNumber) {
+  return `${month}-${String(dayNumber).padStart(2, '0')}`
+}
+
+export function addDaysToDay(day, delta) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return day
+  const [year, month, date] = day.split('-').map(Number)
+  const dt = new Date(Date.UTC(year, month - 1, date + delta))
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`
+}
+
+export function weekdayShortLabels(lang) {
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+  // 2024-01-01 was a Monday.
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(Date.UTC(2024, 0, 1 + index))
+    return formatter.format(date).replace('.', '')
+  })
+}

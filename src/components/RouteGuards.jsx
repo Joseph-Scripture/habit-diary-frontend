@@ -52,7 +52,7 @@ function SessionErrorScreen({ error, onRetry }) {
 }
 
 export function ProtectedRoute({ children }) {
-  const { user, loading, justLoggedOut, bootstrapError, retryBootstrap } = useAuth()
+  const { user, loading, sessionNotice, bootstrapError, retryBootstrap } = useAuth()
   const location = useLocation()
   if (loading) return <AppBootSkeleton />
   if (!user && bootstrapError) {
@@ -63,7 +63,7 @@ export function ProtectedRoute({ children }) {
       <Navigate
         to="/login"
         replace
-        state={{ from: location, notice: justLoggedOut ? 'loggedOut' : undefined }}
+        state={{ from: location, notice: sessionNotice || undefined }}
       />
     )
   }

@@ -205,3 +205,80 @@ export function AppBootSkeleton() {
     </div>
   )
 }
+
+export function WorkspaceSkeleton({ label, variant = 'grid' }) {
+  const { t } = useI18n()
+  return (
+    <SkeletonRegion label={label || t('loading')}>
+      <div className="page workspace-skeleton">
+        <SkeletonTopbar />
+        {variant === 'grid' ? (
+          <>
+            <div className="summary-grid">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div className="stat-card" key={i}>
+                  <Skeleton w={38} h={38} r={11} />
+                  <div className="skeleton-stack skeleton-grow">
+                    <Skeleton w={42} h={18} />
+                    <Skeleton w="72%" h={11} r={99} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="grid-main">
+              <div className="stack">
+                <SkeletonHabitCard />
+                <SkeletonHabitCard />
+                <SkeletonHabitCard />
+              </div>
+              <div className="stack">
+                <SkeletonSideCard rows={3} />
+                <SkeletonSideCard rows={2} />
+              </div>
+            </div>
+          </>
+        ) : variant === 'detail' ? (
+          <div className="grid-main">
+            <div className="stack">
+              <div className="card skeleton-card">
+                <div className="card-head">
+                  <Skeleton w={120} h={16} />
+                  <Skeleton w={70} h={18} r={99} />
+                </div>
+                <Skeleton w="46%" h={22} />
+                <Skeleton w="100%" h={10} r={99} />
+                <div className="stat-grid">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} w="100%" h={54} r={10} />
+                  ))}
+                </div>
+              </div>
+              <div className="card skeleton-card">
+                <div className="card-head">
+                  <Skeleton w={110} h={16} />
+                  <Skeleton w={92} h={32} r={9} />
+                </div>
+                <Skeleton w="100%" h={170} r={12} />
+              </div>
+            </div>
+            <div className="stack">
+              <SkeletonSideCard rows={4} />
+              <SkeletonSideCard rows={3} />
+            </div>
+          </div>
+        ) : (
+          <div className="grid-main">
+            <div className="stack">
+              <SkeletonHabitCard />
+              <SkeletonHabitCard />
+              <SkeletonHabitCard />
+            </div>
+            <div className="stack">
+              <SkeletonSideCard rows={3} />
+            </div>
+          </div>
+        )}
+      </div>
+    </SkeletonRegion>
+  )
+}

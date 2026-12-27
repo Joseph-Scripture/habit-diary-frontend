@@ -102,7 +102,7 @@ export default function TodayPage() {
       try {
         const [today, habitList] = await Promise.all([
           todayApi.get(controller.signal),
-          habitsApi.list(controller.signal),
+          habitsApi.list({ signal: controller.signal }),
         ])
         if (!active) return
         setData(mergeTodayData(today, habitList))

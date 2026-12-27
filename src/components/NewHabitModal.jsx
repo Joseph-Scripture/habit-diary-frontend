@@ -11,7 +11,15 @@ import { describeApiError } from '../lib/errors.js'
 const TIMES_OPTIONS = [1, 2, 3, 4, 5, 6, 7]
 const SKIP_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-export default function NewHabitModal({ onClose, onCreated, onUnauthorized }) {
+export default function NewHabitModal({
+  onClose,
+  onCreated,
+  onUnauthorized,
+  goals = null,
+  defaultGoalId = null,
+  milestones = null,
+  lockGoal = false,
+}) {
   const { t } = useI18n()
   const titleId = useId()
   const dialogRef = useRef(null)
@@ -20,6 +28,8 @@ export default function NewHabitModal({ onClose, onCreated, onUnauthorized }) {
   const [title, setTitle] = useState('')
   const [timesPerWeek, setTimesPerWeek] = useState('7')
   const [skipsPerMonth, setSkipsPerMonth] = useState('2')
+  const [goalId, setGoalId] = useState(defaultGoalId ? String(defaultGoalId) : '')
+  const [milestoneId, setMilestoneId] = useState('')
   const [measurable, setMeasurable] = useState(false)
   const [unit, setUnit] = useState('')
   const [targetAmount, setTargetAmount] = useState('')
@@ -128,11 +138,15 @@ export default function NewHabitModal({ onClose, onCreated, onUnauthorized }) {
         schedule.unit = unit.trim()
         schedule.targetAmount = Number(targetAmount.trim())
       }
-      const result = await habitsApi.create({
+      const payload = {
         title: trimmedTitle,
         schedule,
         months: [{ description: t('newHabitDefaultPlan', { title: trimmedTitle }) }],
-      })
+      }
+      const resolvedGoalId = lockGoal && defaultGoalId ? defaultGoalId : goalId ? Number(goalId) : null
+      if (resolvedGoalId) payload.goalId = resolvedGoalId
+      if (milestoneId) payload.milestoneId = Number(milestoneId)
+      const result = await habitsApi.create(payload)
       await onCreated(result?.habit ?? result)
     } catch (err) {
       if (err?.status === 401) {
@@ -147,6 +161,8 @@ export default function NewHabitModal({ onClose, onCreated, onUnauthorized }) {
         skipsPerMonth: f['schedule.skipsPerMonth'] || f.skipsPerMonth,
         unit: f['schedule.unit'] || f.unit,
         targetAmount: f['schedule.targetAmount'] || f.targetAmount,
+        goalId: f.goalId,
+        milestoneId: f.milestoneId,
       })
       setBanner(described.banner)
       focusFirstError()
@@ -210,6 +226,83 @@ export default function NewHabitModal({ onClose, onCreated, onUnauthorized }) {
               clearError('title')
             }}
           />
+
+          {goals && goals.length > 0 ? (
+            lockGoal ? (
+              <div className="field">
+                <span className="field-label">
+                  <span>{t('habitGoalSelectLabel')}</span>
+                </span>
+                <div className="readonly-value">
+                  <span>{goals[0]?.title || '…'}</span>
+                  <span className="chip chip-green">{t('habitGoalLinked')}</span>
+                </div>
+              </div>
+            ) : (
+              <div className={`field ${errors.goalId ? 'has-error' : ''}`}>
+                <label htmlFor="new-habit-goal" className="field-label">
+                  <span>{t('habitGoalSelectLabel')}</span>
+                  <span className="field-optional">{t('optional')}</span>
+                </label>
+                <select
+                  id="new-habit-goal"
+                  name="goalId"
+                  className="input"
+                  value={goalId}
+                  onChange={(event) => {
+                    setGoalId(event.target.value)
+                    setMilestoneId('')
+                    clearError('goalId')
+                  }}
+                >
+                  <option value="">{t('habitGoalNone')}</option>
+                  {goals.map((goal) => (
+                    <option key={goal.id} value={goal.id}>
+                      {goal.title} ({goal.year})
+                    </option>
+                  ))}
+                </select>
+                {errors.goalId ? (
+                  <p className="field-error" role="alert">
+                    <i className="fa-solid fa-circle-exclamation" aria-hidden="true" />
+                    <span>{errors.goalId}</span>
+                  </p>
+                ) : null}
+              </div>
+            )
+          ) : null}
+
+          {milestones && milestones.length > 0 && (lockGoal || goalId) ? (
+            <div className={`field ${errors.milestoneId ? 'has-error' : ''}`}>
+              <label htmlFor="new-habit-milestone" className="field-label">
+                <span>{t('habitMilestoneSelectLabel')}</span>
+                <span className="field-optional">{t('optional')}</span>
+              </label>
+              <select
+                id="new-habit-milestone"
+                name="milestoneId"
+                className="input"
+                value={milestoneId}
+                onChange={(event) => {
+                  setMilestoneId(event.target.value)
+                  clearError('milestoneId')
+                }}
+              >
+                <option value="">{t('habitMilestoneNone')}</option>
+                {milestones.map((milestone) => (
+                  <option key={milestone.id} value={milestone.id}>
+                    {milestone.title}
+                  </option>
+                ))}
+              </select>
+              {errors.milestoneId ? (
+                <p className="field-error" role="alert">
+                  <i className="fa-solid fa-circle-exclamation" aria-hidden="true" />
+                  <span>{errors.milestoneId}</span>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="form-row-2">
             <div className={`field ${errors.timesPerWeek ? 'has-error' : ''}`}>

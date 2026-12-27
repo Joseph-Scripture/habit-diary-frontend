@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [bootstrapError, setBootstrapError] = useState(null)
-  const [justLoggedOut, setJustLoggedOut] = useState(false)
+  const [sessionNotice, setSessionNotice] = useState(null)
   const checkRunRef = useRef(0)
 
   const checkSession = useCallback(async () => {
@@ -45,7 +45,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     await authApi.login(credentials)
     const data = await authApi.me()
-    setJustLoggedOut(false)
+    setSessionNotice(null)
     setBootstrapError(null)
     setUser(data?.user ?? null)
     return data?.user ?? null
@@ -55,11 +55,15 @@ export function AuthProvider({ children }) {
     return authApi.register(payload)
   }, [])
 
-  const logout = useCallback(async () => {
-    await authApi.logout()
-    setJustLoggedOut(true)
+  const clearSession = useCallback((notice = 'loggedOut') => {
+    setSessionNotice(notice)
     setUser(null)
   }, [])
+
+  const logout = useCallback(async () => {
+    await authApi.logout()
+    clearSession('loggedOut')
+  }, [clearSession])
 
   const refresh = useCallback(async () => {
     try {
@@ -77,7 +81,8 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       loading,
-      justLoggedOut,
+      sessionNotice,
+      clearSession,
       bootstrapError,
       retryBootstrap: checkSession,
       login,
@@ -86,7 +91,7 @@ export function AuthProvider({ children }) {
       refresh,
       setUser,
     }),
-    [user, loading, justLoggedOut, bootstrapError, checkSession, login, register, logout, refresh],
+    [user, loading, sessionNotice, bootstrapError, checkSession, login, register, clearSession, logout, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

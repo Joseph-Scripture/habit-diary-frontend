@@ -92,7 +92,7 @@ export default function AppShell() {
         </div>
       </aside>
 
-      <div className="app-main" id="main-content">
+      <main className="app-main" id="main-content">
         <div className="mobile-shell-bar">
           <div className="app-brand">
             <span className="brand-mark" aria-hidden="true">
@@ -128,7 +128,7 @@ export default function AppShell() {
         </div>
 
         <Outlet />
-      </div>
+      </main>
 
       <nav className="bottom-nav" aria-label={t('navMobile')}>
         {mobileNav.map((item) => (

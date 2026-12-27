@@ -30,9 +30,11 @@ export default function LoginPage() {
       ? t('registeredNotice')
       : notice === 'loggedOut'
         ? t('loggedOutNotice')
-        : notice === 'reset'
-          ? t('resetSuccess')
-          : null
+        : notice === 'accountDeleted'
+          ? t('accountDeletedNotice')
+          : notice === 'reset'
+            ? t('resetSuccess')
+            : null
 
   const validate = () => {
     const next = {}
