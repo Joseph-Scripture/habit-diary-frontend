@@ -37,7 +37,7 @@ Vite only exposes variables prefixed with `VITE_`, and **inlines them at build t
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:3000` | Public base URL of the Habit Diary API, including scheme (`https://api.example.com`). A trailing slash is stripped automatically. |
+| `VITE_API_BASE_URL` | `http://localhost:3000` | Public base URL of the Habit Diary API, including scheme (`https://api.example.com`). A trailing slash is stripped automatically. Use `/` when the frontend host proxies `/v1/*` to the API on the same origin (recommended for Render). |
 
 Create `.env.local` (ignored by git) for local overrides:
 
@@ -56,6 +56,42 @@ VITE_API_BASE_URL=https://api.example.com npm run build
 ```
 
 Deploy the contents of `dist/` to any static host. The app uses client-side routing, so the host must serve `index.html` for every unknown path (SPA fallback) while continuing to serve hashed files from `/assets/` directly. The build also emits `/sw.js` (the Web Push service worker); serve it from the site root with `Cache-Control: no-cache` so notification clicks and payload updates take effect without stale worker scripts.
+
+### Render: separate free static site and free API service
+
+Two separate `*.onrender.com` services are different **sites** (`onrender.com`
+is a public suffix), so a direct cross-origin API call would not send the
+session cookie (`SameSite=Lax`). Instead, deploy the frontend as a **static
+site** and rewrite `/v1/*` on the frontend origin to the backend service:
+
+- A `render.yaml` Blueprint is included at the repository root. It builds with
+  `npm ci --include=dev && npm run build`, publishes `./dist`, sets
+  `VITE_API_BASE_URL=/` (same-origin relative requests), serves `/sw.js` with
+  `no-cache`, and adds the routes:
+
+  | Source | Destination | Action |
+  | --- | --- | --- |
+  | `/v1/*` | `https://habit-diary-api.onrender.com/v1/*` | Rewrite |
+  | `/*` | `/index.html` | Rewrite |
+
+  Replace the API hostname in `render.yaml` if Render assigns a different URL
+  to the backend service. Render forwards the method, body, query string,
+  `Cookie` header and response `Set-Cookie` unchanged, so the session cookie is
+  stored on and sent to the frontend origin.
+- On the backend, set `CORS_ORIGINS` and `APP_URL` to the exact frontend origin
+  (`https://habit-diary-web.onrender.com`). The API's CSRF guard still checks
+  the browser's `Origin` header, so this allow-list is required even through
+  the rewrite.
+- Do **not** set `VITE_API_BASE_URL` directly to a different `onrender.com`
+  subdomain. If you must call the API cross-origin (for example custom domains
+  under the same registrable site), the session cookie must be same-site; then
+  the direct API URL is possible with `CORS_ORIGINS` set accordingly.
+- Render's free web service spins down after about 15 minutes without inbound
+  traffic, pausing the backend's Web Push reminder dispatcher. Ping the backend
+  `https://<backend>.onrender.com/healthz` every 10 minutes from an uptime
+  monitor (or use an always-on plan) if reminders must fire on schedule. See
+  the backend README for the full Render environment checklist, including VAPID
+  keys and Neon database/RLS setup.
 
 ### SPA fallback examples
 
@@ -104,9 +140,9 @@ server {
 
 The frontend is served from one origin and calls the API from another; both must agree:
 
-1. **Build-time API URL** — build with `VITE_API_BASE_URL` set to the public API origin, for example `https://api.example.com`.
-2. **CORS** — set the backend's `CORS_ORIGINS` to the exact frontend origin(s), comma-separated (for example `https://app.example.com`). Requests use `credentials: 'include'`; the backend allows credentials only for listed origins and rejects cross-origin state-changing requests.
-3. **Cookies and origin layout** — authentication uses an `HttpOnly`, `SameSite=Lax`, `Secure` (on HTTPS) session cookie. Serve the frontend and API on the same site, such as `https://app.example.com` and `https://api.example.com`, or behind one origin with a reverse proxy. Browsers will not send a `SameSite=Lax` cookie on cross-site `fetch` requests.
+1. **Build-time API URL** — build with `VITE_API_BASE_URL` set to the public API origin, for example `https://api.example.com`, or to `/` when the static host proxies `/v1/*` to the API (as in the Render setup above).
+2. **CORS** — set the backend's `CORS_ORIGINS` to the exact frontend origin(s), comma-separated (for example `https://app.example.com`). Requests use `credentials: 'include'`; the backend allows credentials only for listed origins and rejects cross-origin state-changing requests. Keep it set even when using a same-origin `/v1/*` rewrite, because the API still validates the browser's `Origin` header on writes.
+3. **Cookies and origin layout** — authentication uses an `HttpOnly`, `SameSite=Lax`, `Secure` (on HTTPS) session cookie. Serve the frontend and API on the same site, such as `https://app.example.com` and `https://api.example.com`, or behind one origin with a reverse proxy (recommended on Render). Browsers will not send a `SameSite=Lax` cookie on cross-site `fetch` requests, and separate `*.onrender.com` services are cross-site, so proxy `/v1/*` from the static site instead of calling the backend subdomain directly.
 4. **Auth links** — set the backend's `APP_URL` to the deployed frontend origin so password-reset emails link back to the app.
 5. **Production requirements** — the backend additionally requires `NODE_ENV=production`, a non-empty `CORS_ORIGINS`, and SMTP settings (`SMTP_HOST`, etc.). Serve everything over HTTPS and proxy `/healthz` if your platform checks API health.
 6. **AI assistant** — optional; configure it on the backend (`AI_ENABLED`, provider/base URL/key/model). The frontend degrades gracefully when AI is disabled.
