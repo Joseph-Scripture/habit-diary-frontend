@@ -1,6 +1,6 @@
 # Habit Diary — Frontend
 
-React 19 + Vite single-page app for Habit Diary: yearly goals, milestones, tasks, habits, a private daily journal and an optional AI planning assistant. The UI is bilingual (English/French), responsive on mobile and desktop, and built for WCAG AA keyboard and screen-reader use.
+React 19 + Vite single-page app for Habit Diary: yearly goals, milestones, tasks, habits, a private daily journal, habit insights, web push reminders and an optional AI planning assistant. The UI is bilingual (English/French), responsive on mobile and desktop, and built for WCAG AA keyboard and screen-reader use.
 
 ## Stack
 
@@ -45,13 +45,17 @@ Create `.env.local` (ignored by git) for local overrides:
 VITE_API_BASE_URL=http://localhost:3000
 ```
 
+Web Push configuration lives entirely on the backend (`PUSH_ENABLED` and the
+`VAPID_*` variables). The frontend reads the VAPID public key from
+`GET /v1/notifications` at runtime, so no push keys belong in frontend env files.
+
 ## Production build and deployment
 
 ```bash
 VITE_API_BASE_URL=https://api.example.com npm run build
 ```
 
-Deploy the contents of `dist/` to any static host. The app uses client-side routing, so the host must serve `index.html` for every unknown path (SPA fallback) while continuing to serve hashed files from `/assets/` directly.
+Deploy the contents of `dist/` to any static host. The app uses client-side routing, so the host must serve `index.html` for every unknown path (SPA fallback) while continuing to serve hashed files from `/assets/` directly. The build also emits `/sw.js` (the Web Push service worker); serve it from the site root with `Cache-Control: no-cache` so notification clicks and payload updates take effect without stale worker scripts.
 
 ### SPA fallback examples
 
@@ -84,6 +88,11 @@ server {
         try_files $uri =404;
     }
 
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
     location / {
         add_header Cache-Control "no-cache";
         try_files $uri $uri/ /index.html;
@@ -101,8 +110,20 @@ The frontend is served from one origin and calls the API from another; both must
 4. **Auth links** — set the backend's `APP_URL` to the deployed frontend origin so password-reset emails link back to the app.
 5. **Production requirements** — the backend additionally requires `NODE_ENV=production`, a non-empty `CORS_ORIGINS`, and SMTP settings (`SMTP_HOST`, etc.). Serve everything over HTTPS and proxy `/healthz` if your platform checks API health.
 6. **AI assistant** — optional; configure it on the backend (`AI_ENABLED`, provider/base URL/key/model). The frontend degrades gracefully when AI is disabled.
+7. **Web Push notifications** — optional; set `PUSH_ENABLED=true`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the backend. Serve the frontend over HTTPS (browsers only allow service workers and Push on HTTPS, with `localhost` as the local exception) and keep the API on the same site so session cookies accompany notification requests. While push is disabled, the Settings UI still saves reminder preferences and explains that browser push is off. Changing VAPID keys invalidates existing browser subscriptions; users must disable and re-enable notifications on each browser.
 
-The static host should also set gzip/Brotli compression, long-lived caching for `/assets/*` (hashed filenames) and no-cache for `index.html`.
+The static host should also set gzip/Brotli compression, long-lived caching for `/assets/*` (hashed filenames), and no-cache for `index.html` and `/sw.js`.
+
+## Web Push notifications (web only)
+
+Reminders are delivered with the browser Push API and a service worker; native mobile app push is not implemented or required. Browser push works in current desktop and Android browsers over HTTPS; on iOS/iPadOS, Web Push requires adding the web app to the Home Screen (Safari 16.4+).
+
+- `public/sw.js` handles `push` (shows a notification with title/body/icon/tag) and `notificationclick` (focuses or opens the app at the payload's in-app URL). It is registered on app start from `src/main.jsx`.
+- `src/lib/push.js` wraps support/secure-context checks, VAPID public-key decoding (base64url to `Uint8Array`), subscription creation/removal, and the localStorage endpoint-to-server-id map used to recognise this browser among the account's subscriptions.
+- `src/components/SettingsNotifications.jsx` loads `GET /v1/notifications`, saves reminder preferences via `PATCH /v1/notifications/preferences`, and manages browser subscriptions through `POST /v1/notifications/subscriptions` and `DELETE /v1/notifications/subscriptions/{id}`. It handles disabled push (`503 push_disabled`), denied permission, unsupported browsers, missing VAPID keys and already-subscribed browsers.
+- Subscriptions are tied to the signed-in session on the backend, so logging out, revoking a device session or signing out everywhere removes them automatically. Old endpoints are also pruned by the backend when a push service reports them gone.
+
+
 
 ## End-to-end tests
 
@@ -166,9 +187,10 @@ The smoke suite runs against a shared test account created through the API in a 
 - Goal detail: milestones, tasks, linked habits, toggling and adding a task
 - Habits: filters, creation, detail calendar, monthly plan completion, backfill and rename
 - Journal: save, persistence across SPA navigation, delete confirmation
-- Settings: profile/preferences persistence (timezone restored), sign-out-all dialog, account-delete password guard
+- Insights: summary cards, trend, heatmap, habit breakdown, streaks, goal health and range switching (`30d`/`90d`/`12m`)
+- Settings: profile/preferences persistence (timezone restored), reminder preference saving and push-disabled state, JSON/CSV export downloads, session list with non-current device revoke, sign-out-all dialog, account-delete password guard
 - AI assistant: plan a goal, selective proposal acceptance, created entities on goal detail, milestone breakdown, reject all
-- Mobile viewport: bottom navigation, shell bar, no horizontal overflow, year dropdown and modal fit
+- Mobile viewport: bottom navigation (including Insights), shell bar, no horizontal overflow on goals/habits/insights, year dropdown and modal fit
 - Every test fails on unexpected `console.error`/`pageerror` output (Font Awesome kit/offline noise, expected guest 401 and favicon noise are ignored by the fixture)
 
 The backend resets in-memory rate limits on each run because Playwright starts a fresh backend process. The suite keeps `/v1/auth` traffic under the backend's per-IP limit; avoid adding full-page reloads to specs without checking that budget.
@@ -191,12 +213,16 @@ If the backend repository is renamed or made private, update the checkout step (
 src/
   App.jsx              route table with lazy-loaded pages
   main.jsx             providers (router, i18n, auth)
-  components/          shell, dialogs, form fields, cards, skeletons
+  components/          shell, dialogs, form fields, cards, skeletons,
+                       SettingsNotifications, SettingsDevices, SettingsDataExport
   context/             auth session state
-  lib/                 API client, i18n, formatting, validation, errors
+  lib/                 API client, i18n, formatting, validation, errors,
+                       push helpers, device description
   pages/               Today, Goals, GoalDetail, Habits, HabitDetail,
-                       Journal, AI, Settings and auth pages
+                       Journal, Insights, AI, Settings and auth pages
   index.css            design tokens, layout and responsive styles
+public/
+  sw.js                Web Push service worker (served at /sw.js)
 e2e/
   config.js            ports, URLs and test credentials helpers
   mock-ai-server.mjs   deterministic OpenAI-compatible mock server

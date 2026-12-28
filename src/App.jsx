@@ -14,6 +14,7 @@ const GoalDetailPage = lazy(() => import('./pages/GoalDetailPage.jsx'))
 const HabitsPage = lazy(() => import('./pages/HabitsPage.jsx'))
 const HabitDetailPage = lazy(() => import('./pages/HabitDetailPage.jsx'))
 const JournalPage = lazy(() => import('./pages/JournalPage.jsx'))
+const InsightsPage = lazy(() => import('./pages/InsightsPage.jsx'))
 const AiPage = lazy(() => import('./pages/AiPage.jsx'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'))
 
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/habits" element={<HabitsPage />} />
           <Route path="/habits/:habitId" element={<HabitDetailPage />} />
           <Route path="/journal" element={<JournalPage />} />
+          <Route path="/insights" element={<InsightsPage />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

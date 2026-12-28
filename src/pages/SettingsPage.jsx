@@ -5,6 +5,9 @@ import Button from '../components/Button.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import LanguageToggle from '../components/LanguageToggle.jsx'
 import SegmentedControl from '../components/SegmentedControl.jsx'
+import SettingsDataExport from '../components/SettingsDataExport.jsx'
+import SettingsDevices from '../components/SettingsDevices.jsx'
+import SettingsNotifications from '../components/SettingsNotifications.jsx'
 import ShimmerBar from '../components/ShimmerBar.jsx'
 import { Skeleton } from '../components/Skeleton.jsx'
 import TextField from '../components/TextField.jsx'
@@ -449,6 +452,12 @@ export default function SettingsPage() {
               </div>
             </form>
           </section>
+
+          <SettingsNotifications onUnauthorized={handleUnauthorized} />
+
+          <SettingsDataExport onUnauthorized={handleUnauthorized} />
+
+          <SettingsDevices onUnauthorized={handleUnauthorized} />
 
           <section className="card settings-section" aria-labelledby="security-heading">
             <div className="card-head">

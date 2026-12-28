@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/goals', key: 'navGoals', icon: 'fa-bullseye', mobile: true },
   { to: '/habits', key: 'navHabits', icon: 'fa-list-check', mobile: true },
   { to: '/journal', key: 'navJournal', icon: 'fa-book-open', mobile: true },
+  { to: '/insights', key: 'navInsights', icon: 'fa-chart-column', mobile: true },
   { to: '/ai', key: 'navAi', icon: 'fa-wand-magic-sparkles', mobile: true },
   { to: '/settings', key: 'navSettings', icon: 'fa-gear', mobile: false },
 ]

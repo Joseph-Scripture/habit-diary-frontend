@@ -9,6 +9,16 @@ export function AuthProvider({ children }) {
   const [bootstrapError, setBootstrapError] = useState(null)
   const [sessionNotice, setSessionNotice] = useState(null)
   const checkRunRef = useRef(0)
+  const meRequestRef = useRef(null)
+
+  const fetchMe = useCallback(() => {
+    if (!meRequestRef.current) {
+      meRequestRef.current = authApi.me().finally(() => {
+        meRequestRef.current = null
+      })
+    }
+    return meRequestRef.current
+  }, [])
 
   const checkSession = useCallback(async () => {
     const run = checkRunRef.current + 1
@@ -16,7 +26,9 @@ export function AuthProvider({ children }) {
     setLoading(true)
     setBootstrapError(null)
     try {
-      const data = await authApi.me()
+      // React StrictMode re-runs mount effects in development; share the in-flight
+      // session check instead of hitting /v1/auth/me twice.
+      const data = await fetchMe()
       if (run !== checkRunRef.current) return null
       setUser(data?.user ?? null)
       return data?.user ?? null
@@ -33,7 +45,7 @@ export function AuthProvider({ children }) {
     } finally {
       if (run === checkRunRef.current) setLoading(false)
     }
-  }, [])
+  }, [fetchMe])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- bootstrap session check owns its loading state

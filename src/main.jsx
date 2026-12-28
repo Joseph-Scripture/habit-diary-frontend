@@ -5,6 +5,9 @@ import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { I18nProvider } from './lib/i18n.jsx'
+import { registerPushServiceWorker } from './lib/push.js'
+
+registerPushServiceWorker()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

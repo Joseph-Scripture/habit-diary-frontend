@@ -206,6 +206,14 @@ export function describeApiError(err, t) {
     return { banner: err.message || t('errConflict'), fieldErrors: {} }
   }
 
+  if (err.code === 'push_disabled') {
+    return { banner: t('errPushDisabled'), fieldErrors: {} }
+  }
+
+  if (err.code === 'service_unavailable' || err.status === 502 || err.status === 503 || err.status === 504) {
+    return { banner: t('errServiceUnavailable'), fieldErrors: {} }
+  }
+
   if (err.status >= 500) {
     return { banner: t('errServer'), fieldErrors: {} }
   }

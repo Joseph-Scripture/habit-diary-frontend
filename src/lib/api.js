@@ -77,6 +77,53 @@ export async function apiFetch(path, { method = 'GET', body, signal } = {}) {
   return payload
 }
 
+function errorFromResponse(response, payload) {
+  const err = payload?.error
+  const retryHeader = response.headers.get('retry-after')
+  const retryAfter =
+    retryHeader && !Number.isNaN(Number(retryHeader)) ? Number(retryHeader) : null
+  return new ApiError({
+    status: response.status,
+    code: err?.code || `http_${response.status}`,
+    message: err?.message || response.statusText || 'Request failed.',
+    fieldErrors: err?.details?.fieldErrors || {},
+    retryAfter,
+    details: err?.details || null,
+  })
+}
+
+export async function apiDownload(path, { signal } = {}) {
+  const headers = { Accept: 'application/json, application/zip, application/octet-stream, */*' }
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers,
+      signal,
+    })
+  } catch (cause) {
+    if (cause?.name === 'AbortError') throw cause
+    throw new ApiError({
+      status: 0,
+      code: 'network_error',
+      message: 'Network request failed.',
+    })
+  }
+
+  if (!response.ok) {
+    const payload = await parseBody(response)
+    throw errorFromResponse(response, payload)
+  }
+
+  const disposition = response.headers.get('content-disposition') || ''
+  const match = disposition.match(/filename="?([^";]+)"?/i)
+  return {
+    blob: await response.blob(),
+    filename: match ? match[1] : null,
+  }
+}
+
 export const authApi = {
   register: (payload) => apiFetch('/v1/auth/register', { method: 'POST', body: payload }),
   login: (payload) => apiFetch('/v1/auth/login', { method: 'POST', body: payload }),
@@ -185,4 +232,28 @@ export const journalApi = {
 export const aiApi = {
   suggestions: (payload, signal) =>
     apiFetch('/v1/ai/suggestions', { method: 'POST', body: payload, signal }),
+}
+
+export const insightsApi = {
+  get: (range, signal) => apiFetch(`/v1/insights${buildQuery({ range })}`, { signal }),
+}
+
+export const sessionsApi = {
+  list: (signal) => apiFetch('/v1/me/sessions', { signal }),
+  revoke: (sessionId) => apiFetch(`/v1/me/sessions/${sessionId}`, { method: 'DELETE' }),
+}
+
+export const exportApi = {
+  download: (format, options) =>
+    apiDownload(`/v1/me/export${buildQuery({ format })}`, options),
+}
+
+export const notificationsApi = {
+  get: (signal) => apiFetch('/v1/notifications', { signal }),
+  updatePreferences: (payload) =>
+    apiFetch('/v1/notifications/preferences', { method: 'PATCH', body: payload }),
+  subscribe: (payload) =>
+    apiFetch('/v1/notifications/subscriptions', { method: 'POST', body: payload }),
+  unsubscribe: (subscriptionId) =>
+    apiFetch(`/v1/notifications/subscriptions/${subscriptionId}`, { method: 'DELETE' }),
 }

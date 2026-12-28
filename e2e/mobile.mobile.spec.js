@@ -52,8 +52,8 @@ test('mobile shell, navigation, year menu and detail modal fit the viewport', as
   await expect(page.locator('.bottom-nav')).toBeVisible()
   await expect(page.locator('.sidebar')).toBeHidden()
   const bottomNavItems = page.locator('.bottom-nav .bn-item')
-  await expect(bottomNavItems).toHaveCount(5)
-  for (const label of ['Today', 'Goals', 'Habits', 'Journal', 'AI Assistant']) {
+  await expect(bottomNavItems).toHaveCount(6)
+  for (const label of ['Today', 'Goals', 'Habits', 'Journal', 'Insights', 'AI Assistant']) {
     await expect(bottomNavItems.filter({ hasText: label })).toBeVisible()
   }
   await expectNoHorizontalOverflow(page, 'goals page')
@@ -96,4 +96,9 @@ test('mobile shell, navigation, year menu and detail modal fit the viewport', as
   expect(modalBox.y + modalBox.height).toBeLessThanOrEqual(viewport.height + 1)
   await modal.getByRole('button', { name: 'Close dialog' }).click()
   await expect(page.locator('.modal')).toHaveCount(0)
+
+  await bottomNavItems.filter({ hasText: 'Insights' }).click()
+  await expect(page).toHaveURL(/\/insights$/)
+  await expect(page.locator('.insights-page h1')).toHaveText('Insights')
+  await expectNoHorizontalOverflow(page, 'insights page')
 })

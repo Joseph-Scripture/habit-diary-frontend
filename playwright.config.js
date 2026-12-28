@@ -67,6 +67,8 @@ export default defineConfig({
         // Avoid contacting a real/Ethereal SMTP server in tests.
         SMTP_HOST: '127.0.0.1',
         SMTP_PORT: '1',
+        // Keep E2E deterministic: browser push registration needs a real push service.
+        PUSH_ENABLED: 'false',
       },
     },
     {

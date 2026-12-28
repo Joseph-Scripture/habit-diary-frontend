@@ -23,6 +23,27 @@ export function formatShortDate(day, lang) {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(date)
 }
 
+export function formatDateTime(iso, lang) {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  try {
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+  } catch {
+    return ''
+  }
+}
+
+export function weekdayLongLabel(isoDay, lang) {
+  const day = Number(isoDay)
+  if (!Number.isInteger(day) || day < 1 || day > 7) return ''
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+  // 2024-01-01 was a Monday.
+  const date = new Date(Date.UTC(2024, 0, day))
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(date)
+}
+
 export function daysBetween(fromDay, toDay) {
   if (!fromDay || !toDay) return null
   const from = diaryDayToDate(fromDay)
