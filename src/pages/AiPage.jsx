@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import Alert from '../components/Alert.jsx'
 import Button from '../components/Button.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -56,14 +56,20 @@ function retryText(seconds, t) {
 export default function AiPage() {
   const { t } = useI18n()
   const { refresh } = useAuth()
+  const [searchParams] = useSearchParams()
+
+  const requestedKind = searchParams.get('kind')
+  const requestedGoalId = searchParams.get('goalId') || ''
+  const initialKind = KINDS.some((item) => item.value === requestedKind) ? requestedKind : 'plan_goal'
+  const initialGoalId = /^\d+$/.test(requestedGoalId) ? requestedGoalId : ''
 
   const [goals, setGoals] = useState([])
   const [goalsStatus, setGoalsStatus] = useState('loading')
   const [goalsError, setGoalsError] = useState(null)
   const [goalsReload, setGoalsReload] = useState(0)
 
-  const [kind, setKind] = useState('plan_goal')
-  const [goalId, setGoalId] = useState('')
+  const [kind, setKind] = useState(initialKind)
+  const [goalId, setGoalId] = useState(initialGoalId)
   const [milestones, setMilestones] = useState([])
   const [milestonesStatus, setMilestonesStatus] = useState('idle')
   const [milestonesReload, setMilestonesReload] = useState(0)

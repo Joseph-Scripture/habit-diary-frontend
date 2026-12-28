@@ -268,81 +268,107 @@ export default function GoalsPage() {
             </div>
           </section>
 
-          <div className="filter-bar">
-            <SegmentedControl
-              label={t('goalFilterLabel')}
-              value={tab}
-              onChange={(next) => {
-                setTab(next)
-                setNotice(null)
-                setActionError(null)
-              }}
-              options={[
-                { value: 'active', label: t('goalFilterActive'), icon: 'fa-bullseye' },
-                { value: 'archived', label: t('goalFilterArchived'), icon: 'fa-box-archive' },
-              ]}
-            />
-            <YearDropdown
-              value={year}
-              years={yearOptions}
-              onChange={(next) => {
-                setYear(next)
-                setNotice(null)
-              }}
-              label={t('goalYearFilter')}
-              allLabel={t('goalAllYears')}
-            />
-          </div>
-
-          {items.length === 0 ? (
-            <EmptyState
-              icon={tab === 'archived' ? 'fa-box-archive' : 'fa-bullseye'}
-              title={tab === 'archived' ? t('goalArchivedEmptyTitle') : t('goalEmptyTitle')}
-              body={tab === 'archived' ? t('goalArchivedEmptyBody') : t('goalEmptyBody')}
-              action={
-                tab === 'archived' ? (
-                  <Button variant="secondary" onClick={() => setTab('active')}>
-                    {t('goalFilterActive')}
-                  </Button>
-                ) : (
-                  <Button icon="fa-plus" onClick={() => setModal({ type: 'create' })}>
-                    {t('goalCreateFirst')}
-                  </Button>
-                )
-              }
-            />
-          ) : (
-            <div className="goal-grid">
-              {items.map((goal) => (
-                <GoalCard
-                  key={goal.id}
-                  goal={goal}
-                  pending={pendingId === goal.id}
-                  onUnarchive={handleUnarchive}
-                  onEdit={() => setModal({ type: 'edit', goal })}
+          <div className="grid-main">
+            <div>
+              <div className="filter-bar">
+                <SegmentedControl
+                  label={t('goalFilterLabel')}
+                  value={tab}
+                  onChange={(next) => {
+                    setTab(next)
+                    setNotice(null)
+                    setActionError(null)
+                  }}
+                  options={[
+                    { value: 'active', label: t('goalFilterActive'), icon: 'fa-bullseye' },
+                    { value: 'archived', label: t('goalFilterArchived'), icon: 'fa-box-archive' },
+                  ]}
                 />
-              ))}
-              {tab === 'active' ? (
-                <button type="button" className="goal-card goal-create-tile" onClick={() => setModal({ type: 'create' })}>
-                  <span className="stat-icon" aria-hidden="true">
-                    <i className="fa-solid fa-plus" />
-                  </span>
-                  <span>
-                    <strong>{t('goalCreateTileTitle')}</strong>
-                    <small>{t('goalCreateTileBody')}</small>
-                  </span>
-                </button>
+                <YearDropdown
+                  value={year}
+                  years={yearOptions}
+                  onChange={(next) => {
+                    setYear(next)
+                    setNotice(null)
+                  }}
+                  label={t('goalYearFilter')}
+                  allLabel={t('goalAllYears')}
+                />
+              </div>
+
+              {items.length === 0 ? (
+                <EmptyState
+                  icon={tab === 'archived' ? 'fa-box-archive' : 'fa-bullseye'}
+                  title={tab === 'archived' ? t('goalArchivedEmptyTitle') : t('goalEmptyTitle')}
+                  body={tab === 'archived' ? t('goalArchivedEmptyBody') : t('goalEmptyBody')}
+                  action={
+                    tab === 'archived' ? (
+                      <Button variant="secondary" onClick={() => setTab('active')}>
+                        {t('goalFilterActive')}
+                      </Button>
+                    ) : (
+                      <Button icon="fa-plus" onClick={() => setModal({ type: 'create' })}>
+                        {t('goalCreateFirst')}
+                      </Button>
+                    )
+                  }
+                />
+              ) : (
+                <div className="goal-grid">
+                  {items.map((goal) => (
+                    <GoalCard
+                      key={goal.id}
+                      goal={goal}
+                      pending={pendingId === goal.id}
+                      onUnarchive={handleUnarchive}
+                      onEdit={() => setModal({ type: 'edit', goal })}
+                    />
+                  ))}
+                  {tab === 'active' ? (
+                    <button type="button" className="goal-card goal-create-tile" onClick={() => setModal({ type: 'create' })}>
+                      <span className="stat-icon" aria-hidden="true">
+                        <i className="fa-solid fa-plus" />
+                      </span>
+                      <span>
+                        <strong>{t('goalCreateTileTitle')}</strong>
+                        <small>{t('goalCreateTileBody')}</small>
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
+              )}
+
+              {nextCursor ? (
+                <div className="load-more-row">
+                  <Button variant="secondary" icon="fa-chevron-down" loading={loadingMore} loadingText={t('loadingMore')} onClick={loadMore}>
+                    {t('goalLoadMore')}
+                  </Button>
+                </div>
               ) : null}
             </div>
-          )}
 
-          {nextCursor ? (
-            <div className="load-more-row">
-              <Button variant="secondary" icon="fa-chevron-down" loading={loadingMore} loadingText={t('loadingMore')} onClick={loadMore}>
-                {t('goalLoadMore')}
-              </Button>
+            <div className="stack">
+              <section className="card ai-card" aria-labelledby="goal-ai-heading">
+                <div className="ai-head">
+                  <div className="ai-icon" aria-hidden="true">
+                    <i className="fa-solid fa-wand-magic-sparkles" />
+                  </div>
+                  <div>
+                    <h2 id="goal-ai-heading">{t('goalsAiTitle')}</h2>
+                    <p className="sub ai-sub">{t('goalsAiBody')}</p>
+                  </div>
+                </div>
+                <Link className="btn btn-primary btn-block" to="/ai">
+                  <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+                  <span>{t('goalsAiCta')}</span>
+                </Link>
+                <p className="privacy-note">
+                  <i className="fa-solid fa-circle-info" aria-hidden="true" />
+                  <span>{t('aiPrivacy')}</span>
+                </p>
+              </section>
             </div>
-          ) : null}
+          </div>
         </>
       )}
 

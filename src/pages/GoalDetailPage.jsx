@@ -817,6 +817,31 @@ export default function GoalDetailPage() {
             ) : null}
           </section>
 
+          {!archived ? (
+            <section className="card ai-card" aria-labelledby="goal-ai-heading">
+              <div className="ai-head">
+                <div className="ai-icon" aria-hidden="true">
+                  <i className="fa-solid fa-wand-magic-sparkles" />
+                </div>
+                <div>
+                  <h2 id="goal-ai-heading">{t('goalAiTitle')}</h2>
+                  <p className="sub ai-sub">{t('goalAiBody')}</p>
+                </div>
+              </div>
+              <Link
+                className="btn btn-primary btn-block"
+                to={`/ai?goalId=${encodeURIComponent(goal.id)}&kind=plan_goal`}
+              >
+                <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+                <span>{t('goalAiCta')}</span>
+              </Link>
+              <p className="privacy-note">
+                <i className="fa-solid fa-circle-info" aria-hidden="true" />
+                <span>{t('aiPrivacy')}</span>
+              </p>
+            </section>
+          ) : null}
+
           <section className="card danger-zone" aria-labelledby="goal-danger-heading">
             <div className="card-head" style={{ marginBottom: 6 }}>
               <h2 id="goal-danger-heading">{t('goalDangerTitle')}</h2>

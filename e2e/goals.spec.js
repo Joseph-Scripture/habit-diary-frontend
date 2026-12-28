@@ -91,4 +91,11 @@ test('goals list, year dropdown and goal creation/restore flows', async ({ page 
 
   await page.locator('.filter-bar .segmented-item').filter({ hasText: /^Active/ }).click()
   await expect(goalCard('E2E Goal Archived')).toBeVisible()
+
+  const aiCard = page.locator('.goals-page .ai-card')
+  await expect(aiCard).toBeVisible()
+  await expect(aiCard.getByRole('heading', { name: 'Plan a goal with AI' })).toBeVisible()
+  await aiCard.getByRole('link', { name: 'Open AI assistant' }).click()
+  await expect(page).toHaveURL(/\/ai$/)
+  await expect(page.locator('.ai-page h1')).toHaveText('AI Assistant')
 })

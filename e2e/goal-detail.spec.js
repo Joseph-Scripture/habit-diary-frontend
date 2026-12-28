@@ -64,4 +64,11 @@ test('goal detail shows milestones, tasks and linked habits and adds a task', as
   await dialog.getByRole('button', { name: 'Add task' }).click()
   await expect(page.getByText('Task “E2E Added Task” added.')).toBeVisible()
   await expect(page.locator('li.task-item').filter({ hasText: 'E2E Added Task' })).toBeVisible()
+
+  const aiCard = page.locator('.goal-detail-page .ai-card')
+  await expect(aiCard).toBeVisible()
+  await aiCard.getByRole('link', { name: 'Open AI assistant' }).click()
+  await expect(page).toHaveURL(new RegExp(`/ai\\?goalId=${goal.id}&kind=plan_goal$`))
+  await expect(page.locator('.ai-page h1')).toHaveText('AI Assistant')
+  await expect(page.locator('#ai-goal')).toHaveValue(String(goal.id))
 })
