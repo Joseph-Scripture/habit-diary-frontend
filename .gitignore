@@ -11,6 +11,15 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
+
+# Playwright end-to-end test artifacts
+e2e/.auth/
+test-results/
+playwright-report/
+blob-report/
 
 # Editor directories and files
 .vscode/*

@@ -40,7 +40,9 @@ export default function GoalDetailPage() {
   const [confirm, setConfirm] = useState(null)
   const [confirmBusy, setConfirmBusy] = useState(false)
   const goalRef = useRef(goal)
-  goalRef.current = goal
+  useEffect(() => {
+    goalRef.current = goal
+  }, [goal])
 
   const handleUnauthorized = useCallback(() => {
     refresh().catch(() => {})
@@ -62,6 +64,7 @@ export default function GoalDetailPage() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for the selected goal
     setStatus('loading')
     setLoadError(null)
     ;(async () => {

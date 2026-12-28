@@ -36,6 +36,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- bootstrap session check owns its loading state
     checkSession()
     return () => {
       checkRunRef.current += 1
@@ -97,6 +98,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
+// oxlint-disable-next-line react/only-export-components -- hook lives beside its provider
 export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')

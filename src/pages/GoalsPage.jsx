@@ -56,6 +56,7 @@ export default function GoalsPage() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for tab/year filters
     setStatus('loading')
     setLoadError(null)
     setItems([])

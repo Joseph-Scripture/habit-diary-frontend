@@ -81,7 +81,9 @@ export default function TodayPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [newHabitOpen, setNewHabitOpen] = useState(false)
   const dataRef = useRef(data)
-  dataRef.current = data
+  useEffect(() => {
+    dataRef.current = data
+  }, [data])
 
   const handleUnauthorized = useCallback(() => {
     refresh().catch(() => {})
@@ -90,6 +92,7 @@ export default function TodayPage() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for today data
     setStatus('loading')
     setLoadError(null)
     setShowSkeleton(false)

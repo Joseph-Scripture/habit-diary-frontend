@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import TextField from './TextField.jsx'
 import { useI18n } from '../lib/i18n.jsx'
 
@@ -11,10 +11,19 @@ export default function PasswordField({ label, error, inputRef: externalRef, ...
     (node) => {
       innerRef.current = node
       if (typeof externalRef === 'function') externalRef(node)
-      else if (externalRef) externalRef.current = node
     },
     [externalRef],
   )
+
+  useEffect(() => {
+    if (!externalRef || typeof externalRef === 'function') return undefined
+    // oxlint-disable-next-line react/immutability -- sync forwarded object ref with the internal input node
+    externalRef.current = innerRef.current
+    return () => {
+      // oxlint-disable-next-line react/immutability -- clear forwarded object ref on unmount
+      externalRef.current = null
+    }
+  }, [externalRef])
 
   const handleToggle = () => {
     const el = innerRef.current

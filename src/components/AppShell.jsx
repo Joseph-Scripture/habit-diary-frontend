@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useI18n } from '../lib/i18n.jsx'
@@ -7,6 +7,7 @@ import { initialsFor } from '../lib/format.js'
 import Alert from './Alert.jsx'
 import Button from './Button.jsx'
 import LanguageToggle from './LanguageToggle.jsx'
+import { WorkspaceSkeleton } from './Skeleton.jsx'
 
 const NAV_ITEMS = [
   { to: '/', key: 'navToday', icon: 'fa-calendar-day', end: true, mobile: true },
@@ -127,7 +128,9 @@ export default function AppShell() {
           </div>
         </div>
 
-        <Outlet />
+        <Suspense fallback={<WorkspaceSkeleton />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <nav className="bottom-nav" aria-label={t('navMobile')}>

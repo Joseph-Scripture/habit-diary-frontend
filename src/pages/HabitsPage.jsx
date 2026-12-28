@@ -46,6 +46,7 @@ export default function HabitsPage() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for the habits list
     setStatus('loading')
     setLoadError(null)
     ;(async () => {
@@ -82,6 +83,7 @@ export default function HabitsPage() {
   useEffect(() => {
     let active = true
     if (status !== 'ready' || activeHabits.length === 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- clear progress data when no habits are active
       setProgressMap({})
       return () => {
         active = false

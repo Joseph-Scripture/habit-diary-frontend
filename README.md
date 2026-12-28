@@ -1,16 +1,210 @@
-# React + Vite
+# Habit Diary — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite single-page app for Habit Diary: yearly goals, milestones, tasks, habits, a private daily journal and an optional AI planning assistant. The UI is bilingual (English/French), responsive on mobile and desktop, and built for WCAG AA keyboard and screen-reader use.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19, `react-router-dom` v7, Vite 8
+- Plain CSS with custom properties; Font Awesome kit icons
+- Oxlint for linting
+- Playwright for end-to-end smoke tests
 
-## React Compiler
+## Local development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Requirements: Node.js 20+ (22 recommended) and the Habit Diary API running (see the backend repository).
 
-## Expanding the Oxlint configuration
+```bash
+npm install
+cp .env.example .env.local   # optional; see Environment variables
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Vite serves the app at `http://localhost:5173` by default. If no `VITE_API_BASE_URL` is set, the app talks to `http://localhost:3000`.
+
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run Oxlint |
+| `npm run test:e2e` | Run the Playwright smoke suite (see End-to-end tests) |
+| `npm run test:e2e:report` | Open the last HTML Playwright report |
+| `npm run verify` | `lint` + `build` + `test:e2e` |
+
+## Environment variables
+
+Vite only exposes variables prefixed with `VITE_`, and **inlines them at build time**. Rebuild after changing them; setting them on the static host at runtime has no effect.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `http://localhost:3000` | Public base URL of the Habit Diary API, including scheme (`https://api.example.com`). A trailing slash is stripped automatically. |
+
+Create `.env.local` (ignored by git) for local overrides:
+
+```bash
+VITE_API_BASE_URL=http://localhost:3000
+```
+
+## Production build and deployment
+
+```bash
+VITE_API_BASE_URL=https://api.example.com npm run build
+```
+
+Deploy the contents of `dist/` to any static host. The app uses client-side routing, so the host must serve `index.html` for every unknown path (SPA fallback) while continuing to serve hashed files from `/assets/` directly.
+
+### SPA fallback examples
+
+**Netlify** (`public/_redirects`, copied into `dist/` by Vite):
+
+```text
+/*  /index.html  200
+```
+
+**Vercel** (`vercel.json`):
+
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+**nginx**:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name app.example.com;
+    root /var/www/habit-diary;
+    index index.html;
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+### Backend configuration checklist
+
+The frontend is served from one origin and calls the API from another; both must agree:
+
+1. **Build-time API URL** — build with `VITE_API_BASE_URL` set to the public API origin, for example `https://api.example.com`.
+2. **CORS** — set the backend's `CORS_ORIGINS` to the exact frontend origin(s), comma-separated (for example `https://app.example.com`). Requests use `credentials: 'include'`; the backend allows credentials only for listed origins and rejects cross-origin state-changing requests.
+3. **Cookies and origin layout** — authentication uses an `HttpOnly`, `SameSite=Lax`, `Secure` (on HTTPS) session cookie. Serve the frontend and API on the same site, such as `https://app.example.com` and `https://api.example.com`, or behind one origin with a reverse proxy. Browsers will not send a `SameSite=Lax` cookie on cross-site `fetch` requests.
+4. **Auth links** — set the backend's `APP_URL` to the deployed frontend origin so password-reset emails link back to the app.
+5. **Production requirements** — the backend additionally requires `NODE_ENV=production`, a non-empty `CORS_ORIGINS`, and SMTP settings (`SMTP_HOST`, etc.). Serve everything over HTTPS and proxy `/healthz` if your platform checks API health.
+6. **AI assistant** — optional; configure it on the backend (`AI_ENABLED`, provider/base URL/key/model). The frontend degrades gracefully when AI is disabled.
+
+The static host should also set gzip/Brotli compression, long-lived caching for `/assets/*` (hashed filenames) and no-cache for `index.html`.
+
+## End-to-end tests
+
+Playwright starts the whole stack and mocks the AI provider; no real AI calls or SMTP emails are made:
+
+- mock OpenAI-compatible AI server on `127.0.0.1:4010`
+- backend API on `127.0.0.1:3101` with test env overrides
+- Vite dev server on `http://localhost:4174`
+
+`reuseExistingServer` is `false`, so stop anything already bound to those ports before running the suite. All servers are stopped when the run finishes.
+
+### Prerequisites
+
+1. The backend repository is checked out next to this repository (at `../` relative to `frontend/`) with its dependencies installed. If it lives elsewhere, set `E2E_BACKEND_DIR=/absolute/path/to/backend`.
+2. A **disposable** PostgreSQL database is available and migrated. The backend loads its normal `.env` for shared settings, but E2E should not point at production or shared remote data. Create a local database and restricted runtime role (matching `scripts/test-schema.sh` in the backend):
+
+```bash
+# From the backend repository root (adjust credentials for your PostgreSQL setup)
+createdb habit_diary_e2e
+psql -d habit_diary_e2e -c \
+  "CREATE ROLE habit_diary_e2e_app LOGIN PASSWORD 'e2e_password' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;"
+DATABASE_URL="postgresql://$(whoami)@localhost/habit_diary_e2e" npx prisma migrate deploy
+psql "postgresql://$(whoami)@localhost/habit_diary_e2e" \
+  -v ON_ERROR_STOP=1 -v app_role=habit_diary_e2e_app -f scripts/setup-rls-role.sql
+```
+
+Then export the runtime connection string before running Playwright:
+
+```bash
+export DATABASE_URL_POOLED="postgresql://habit_diary_e2e_app:e2e_password@localhost:5432/habit_diary_e2e"
+# If the backend has no .env file, also export DATABASE_URL pointing at the migrated owner connection:
+export DATABASE_URL="postgresql://$(whoami)@localhost:5432/habit_diary_e2e"
+```
+
+3. Browsers: locally, the config uses your installed Google Chrome channel. If Chrome is unavailable, install Playwright's bundled Chromium (`npx playwright install chromium`) and run with `PLAYWRIGHT_CHANNEL=` (empty) so the `channel` override is skipped. CI runs without a channel and installs bundled Chromium.
+
+### Run
+
+```bash
+npm run test:e2e
+# or full check
+npm run verify
+```
+
+Useful options:
+
+```bash
+npx playwright test e2e/goals.spec.js       # single spec
+npx playwright test --headed                # watch locally
+npx playwright test --project=mobile        # mobile checks only
+npm run test:e2e:report                     # open HTML report
+```
+
+### What is covered
+
+The smoke suite runs against a shared test account created through the API in a `setup` project and removed in a `teardown` project. Destructive auth tests use a separate ephemeral account.
+
+- Guest registration, validation, forgot-password response, login and account deletion; reset-password missing-token state
+- Today dashboard: done/skip/undo, measurable amount check-in, task completion, milestone highlight, journal snippet
+- Goals: status/year filters, custom animated year dropdown (mouse, keyboard, Escape) and goal creation/restore
+- Goal detail: milestones, tasks, linked habits, toggling and adding a task
+- Habits: filters, creation, detail calendar, monthly plan completion, backfill and rename
+- Journal: save, persistence across SPA navigation, delete confirmation
+- Settings: profile/preferences persistence (timezone restored), sign-out-all dialog, account-delete password guard
+- AI assistant: plan a goal, selective proposal acceptance, created entities on goal detail, milestone breakdown, reject all
+- Mobile viewport: bottom navigation, shell bar, no horizontal overflow, year dropdown and modal fit
+- Every test fails on unexpected `console.error`/`pageerror` output (Font Awesome kit/offline noise, expected guest 401 and favicon noise are ignored by the fixture)
+
+The backend resets in-memory rate limits on each run because Playwright starts a fresh backend process. The suite keeps `/v1/auth` traffic under the backend's per-IP limit; avoid adding full-page reloads to specs without checking that budget.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main`. It:
+
+1. checks out this repository and the public backend repository (`Joseph-Scripture/habit-diary`),
+2. starts an ephemeral PostgreSQL service, applies migrations and grants the restricted runtime role,
+3. installs dependencies and Playwright Chromium,
+4. runs `npm run verify` (lint, production build, full E2E suite),
+5. uploads the Playwright report and failure artifacts.
+
+If the backend repository is renamed or made private, update the checkout step (and token permissions) in the workflow.
+
+## Project structure
+
+```text
+src/
+  App.jsx              route table with lazy-loaded pages
+  main.jsx             providers (router, i18n, auth)
+  components/          shell, dialogs, form fields, cards, skeletons
+  context/             auth session state
+  lib/                 API client, i18n, formatting, validation, errors
+  pages/               Today, Goals, GoalDetail, Habits, HabitDetail,
+                       Journal, AI, Settings and auth pages
+  index.css            design tokens, layout and responsive styles
+e2e/
+  config.js            ports, URLs and test credentials helpers
+  mock-ai-server.mjs   deterministic OpenAI-compatible mock server
+  fixtures.js          Playwright test with console/page error guard
+  helpers.js           API seeding and request helpers
+  setup.setup.js       creates shared test account
+  cleanup.teardown.js  deletes shared test account
+  *.spec.js            desktop smoke specs
+  *.mobile.spec.js     mobile viewport spec
+playwright.config.js   web server stack and projects
+```

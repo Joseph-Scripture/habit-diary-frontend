@@ -93,6 +93,7 @@ export default function JournalPage() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for the diary day
     setStatus('loading')
     setLoadError(null)
     ;(async () => {
@@ -123,16 +124,12 @@ export default function JournalPage() {
 
   const diaryDay = today?.diaryDay || ''
 
-  // Keep the calendar month in sync with the selected day.
-  useEffect(() => {
-    if (selectedDay) setViewMonth(monthOfDay(selectedDay))
-  }, [selectedDay])
-
   // Month entry markers.
   useEffect(() => {
     if (!viewMonth) return undefined
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for the selected month
     setMonthStatus('loading')
     setMonthError(null)
     ;(async () => {
@@ -163,6 +160,7 @@ export default function JournalPage() {
     if (!selectedDay) return undefined
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for the selected day
     setEntryStatus('loading')
     setEntryError(null)
     setActionError(null)
@@ -198,6 +196,7 @@ export default function JournalPage() {
 
   useEffect(() => {
     if (!focusHabit?.id || !viewMonth || status !== 'ready') {
+      // oxlint-disable-next-line react/set-state-in-effect -- clear linked habit data when none applies
       setHabitData(null)
       setHabitStatus('idle')
       return undefined
@@ -246,6 +245,7 @@ export default function JournalPage() {
   const selectDay = (day) => {
     if (!day) return
     setConfirm(null)
+    setViewMonth(monthOfDay(day))
     setSelectedDay(day)
   }
 

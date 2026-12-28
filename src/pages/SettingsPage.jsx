@@ -81,6 +81,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for diary-day preview
     setTodayStatus('loading')
     setTodayError(null)
     ;(async () => {

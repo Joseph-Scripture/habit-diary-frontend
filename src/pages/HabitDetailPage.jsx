@@ -122,6 +122,7 @@ export default function HabitDetailPage() {
     const controller = new AbortController()
     let active = true
     if (!viewMonth) return () => { active = false }
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for the calendar month
     setMonthStatus('loading')
     setMonthError(null)
     ;(async () => {
@@ -1235,6 +1236,7 @@ function BackfillModal({ habit, diaryDay, startDay, initialDay, onClose, onSucce
 
   useEffect(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '')) {
+      // oxlint-disable-next-line react/set-state-in-effect -- surface local validation error for an invalid day
       setEntryStatus('error')
       setLoadError(new ApiError({ status: 422, code: 'validation_error', fieldErrors: { day: ['Invalid date.'] } }))
       return undefined

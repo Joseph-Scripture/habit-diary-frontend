@@ -92,6 +92,7 @@ export default function AiPage() {
   useEffect(() => {
     const controller = new AbortController()
     let active = true
+    // oxlint-disable-next-line react/set-state-in-effect -- request lifecycle for active goals
     setGoalsStatus('loading')
     setGoalsError(null)
     ;(async () => {
@@ -132,6 +133,7 @@ export default function AiPage() {
   // Milestones of the selected goal when breaking one down.
   useEffect(() => {
     if (kind !== 'break_down_milestone' || !goalId) {
+      // oxlint-disable-next-line react/set-state-in-effect -- clear milestones when not breaking one down
       setMilestones([])
       setMilestonesStatus('idle')
       return undefined
