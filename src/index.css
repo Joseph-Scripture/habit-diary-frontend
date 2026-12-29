@@ -566,7 +566,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .page-topbar {
   display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 16px; margin-bottom: 22px; flex-wrap: wrap;
+  gap: 16px; margin-bottom: 22px; padding-bottom: 16px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
 }
 .eyebrow {
   font-size: 12px; color: var(--muted); display: flex; align-items: center;
@@ -968,7 +969,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   .sidebar { display: none; }
   .mobile-shell-bar { display: flex; }
   .page { padding: 16px 16px 96px; max-width: none; }
-  .page-topbar { margin-bottom: 16px; align-items: center; }
+  .page-topbar { margin-bottom: 16px; padding-bottom: 12px; align-items: center; }
   .page-topbar h1 { font-size: 21px; }
   .top-actions .desktop-only { display: none; }
   .grid-main { grid-template-columns: 1fr; gap: 18px; }
