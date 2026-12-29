@@ -11,10 +11,14 @@ test('guest can register, request a reset link, sign in and delete the account',
 
   await page.goto('/register')
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  // Empty password should not be labelled weak or fill any strength bar.
+  await expect(page.locator('.pw-strength-value')).toHaveCount(0)
+  await expect(page.locator('.pw-bar.filled')).toHaveCount(0)
 
   await page.fill('#register-name', 'E2E Auth Guest')
   await page.fill('#register-email', email)
   await page.fill('#register-password', password)
+  await expect(page.locator('.pw-strength-value')).toHaveText('Strong')
   await page.fill('#register-confirm', 'Mismatch!Passw0rd')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByText('Passwords do not match.')).toBeVisible()

@@ -64,7 +64,10 @@ export default defineConfig({
         AI_TIMEOUT_MS: '10000',
         AI_USER_LIMIT_PER_MINUTE: '20',
         AI_USER_LIMIT_PER_DAY: '100',
-        // Avoid contacting a real/Ethereal SMTP server in tests.
+        // Avoid contacting a real email transport in tests (local .env may
+        // contain live SL_API_KEY/SL_FROM values, so explicitly blank them).
+        SL_API_KEY: '',
+        SL_FROM: '',
         SMTP_HOST: '127.0.0.1',
         SMTP_PORT: '1',
         // Keep E2E deterministic: browser push registration needs a real push service.

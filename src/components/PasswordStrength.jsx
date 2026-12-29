@@ -20,17 +20,23 @@ export default function PasswordStrength({ password, showRules = true }) {
   const { t } = useI18n()
   const checks = passwordChecks(password)
   const passed = checks.filter((c) => c.passed).length
-  const info = strengthInfo(passed, t)
+  const hasInput = Boolean(password)
+  const info = hasInput ? strengthInfo(passed, t) : null
 
   return (
     <div className="pw-strength" aria-live="polite">
       <div className="pw-strength-head">
         <span className="pw-strength-label">{t('pwStrength')}</span>
-        <span className={`pw-strength-value pw-${info.level}`}>{info.label}</span>
+        {info ? (
+          <span className={`pw-strength-value pw-${info.level}`}>{info.label}</span>
+        ) : null}
       </div>
       <div className="pw-bars" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={`pw-bar ${i < info.bars ? `filled pw-${info.level}` : ''}`} />
+          <span
+            key={i}
+            className={`pw-bar ${info && i < info.bars ? `filled pw-${info.level}` : ''}`}
+          />
         ))}
       </div>
       {showRules ? (
