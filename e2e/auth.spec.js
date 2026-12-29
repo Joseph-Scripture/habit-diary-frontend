@@ -78,3 +78,33 @@ test('reset password page without a token explains how to continue', async ({ pa
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Back to sign in' })).toBeVisible()
 })
+
+test('guest can read terms and privacy in both languages from public routes', async ({ page }) => {
+  await page.goto('/login')
+  const legalLinks = page.locator('.auth-legal-links')
+  await expect(legalLinks.getByRole('link', { name: 'Terms of Service' })).toBeVisible()
+  await expect(legalLinks.getByRole('link', { name: 'Privacy Policy' })).toBeVisible()
+
+  await legalLinks.getByRole('link', { name: 'Terms of Service' }).click()
+  await expect(page).toHaveURL(/\/terms$/)
+  await expect(page.getByRole('heading', { name: 'Terms of Service', level: 1 })).toBeVisible()
+  await expect(page.getByText('Last updated: 29 December 2026')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '5. Optional AI assistant' })).toBeVisible()
+
+  await page.locator('.legal-nav').getByRole('link', { name: 'Privacy Policy' }).click()
+  await expect(page).toHaveURL(/\/privacy$/)
+  await expect(page.getByRole('heading', { name: 'Privacy Policy', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '4. AI assistant data flow' })).toBeVisible()
+  await expect(page.locator('main')).toContainText('privacy@habitdiary.app')
+
+  await page.getByRole('button', { name: /Language/ }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Politique de confidentialité', level: 1 }),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: '8. Durée de conservation des données' })).toBeVisible()
+  await page.locator('.legal-nav').getByRole('link', { name: 'Conditions d’utilisation' }).click()
+  await expect(page).toHaveURL(/\/terms$/)
+  await expect(
+    page.getByRole('heading', { name: 'Conditions d’utilisation', level: 1 }),
+  ).toBeVisible()
+})

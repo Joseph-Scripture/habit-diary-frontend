@@ -91,6 +91,11 @@ export default function AppShell() {
           >
             {t('logout')}
           </Button>
+          <nav className="sidebar-legal-links" aria-label={t('legalNavLabel')}>
+            <Link to="/terms">{t('legalTermsLink')}</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/privacy">{t('legalPrivacyLink')}</Link>
+          </nav>
         </div>
       </aside>
 

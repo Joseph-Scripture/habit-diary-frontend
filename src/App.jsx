@@ -17,6 +17,8 @@ const JournalPage = lazy(() => import('./pages/JournalPage.jsx'))
 const InsightsPage = lazy(() => import('./pages/InsightsPage.jsx'))
 const AiPage = lazy(() => import('./pages/AiPage.jsx'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'))
+const TermsPage = lazy(() => import('./pages/TermsPage.jsx'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'))
 
 export default function App() {
   return (
@@ -71,6 +73,8 @@ export default function App() {
             </GuestRoute>
           }
         />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

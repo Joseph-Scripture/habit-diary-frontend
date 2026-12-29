@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useI18n } from '../lib/i18n.jsx'
 import LanguageToggle from './LanguageToggle.jsx'
 import ShimmerBar from './ShimmerBar.jsx'
@@ -76,6 +77,11 @@ export default function AuthLayout({ children, busy = false }) {
           <p className="auth-privacy">
             <i className="fa-solid fa-shield-halved" aria-hidden="true" /> {t('footerPrivacy')}
           </p>
+          <nav className="auth-legal-links" aria-label={t('legalNavLabel')}>
+            <Link to="/terms">{t('legalTermsLink')}</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/privacy">{t('legalPrivacyLink')}</Link>
+          </nav>
         </div>
       </main>
     </div>

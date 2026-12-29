@@ -610,6 +610,14 @@ export default function SettingsPage() {
               <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
               <span>{t('settingsPrivacyAi')}</span>
             </p>
+            <nav className="legal-inline-links" aria-label={t('legalNavLabel')}>
+              <Link to="/terms" className="text-link">
+                {t('legalTermsLink')}
+              </Link>
+              <Link to="/privacy" className="text-link">
+                {t('legalPrivacyLink')}
+              </Link>
+            </nav>
           </section>
 
           <section className="card" aria-labelledby="session-card-heading">

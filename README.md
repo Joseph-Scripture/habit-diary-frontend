@@ -1,6 +1,6 @@
 # Habit Diary — Frontend
 
-React 19 + Vite single-page app for Habit Diary: yearly goals, milestones, tasks, habits, a private daily journal, habit insights, web push reminders and an optional AI planning assistant. The UI is bilingual (English/French), responsive on mobile and desktop, and built for WCAG AA keyboard and screen-reader use.
+React 19 + Vite single-page app for Habit Diary: yearly goals, milestones, tasks, habits, a private daily journal, habit insights, email reminders with optional web push, bilingual legal pages and an optional AI planning assistant. The UI is bilingual (English/French), responsive on mobile and desktop, and built for WCAG AA keyboard and screen-reader use.
 
 ## Stack
 
@@ -156,22 +156,24 @@ The frontend is served from one origin and reaches the API either through a same
 2. **CORS** — set the backend's `CORS_ORIGINS` to the exact frontend origin(s), comma-separated (for example `https://app.example.com`). Requests use `credentials: 'include'`; the backend allows credentials only for listed origins and rejects cross-origin state-changing requests. Keep it set even when using a same-origin `/v1/*` rewrite, because the API still validates the browser's `Origin` header on writes.
 3. **Cookies and origin layout** — authentication uses an `HttpOnly`, `SameSite=Lax`, `Secure` (on HTTPS) session cookie. Serve the frontend and API on the same site, such as `https://app.example.com` and `https://api.example.com`, or behind one origin with a reverse proxy (recommended on Render). Browsers will not send a `SameSite=Lax` cookie on cross-site `fetch` requests, and separate `*.onrender.com` services are cross-site, so proxy `/v1/*` from the static site instead of calling the backend subdomain directly.
 4. **Auth links** — set the backend's `APP_URL` to the deployed frontend origin so password-reset emails link back to the app.
-5. **Production requirements** — the backend additionally requires `NODE_ENV=production`, a non-empty `CORS_ORIGINS`, and SMTP settings (`SMTP_HOST`, etc.). Serve everything over HTTPS and proxy `/healthz` if your platform checks API health.
+5. **Production requirements** — the backend additionally requires `NODE_ENV=production`, a non-empty `CORS_ORIGINS`, and either Sendliberty (`SL_API_KEY` + `SL_FROM`) or SMTP settings (`SMTP_HOST`, etc.). Serve everything over HTTPS and proxy `/healthz` if your platform checks API health.
 6. **AI assistant** — optional; configure it on the backend (`AI_ENABLED`, provider/base URL/key/model). The frontend degrades gracefully when AI is disabled.
-7. **Web Push notifications** — optional; set `PUSH_ENABLED=true`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the backend. Serve the frontend over HTTPS (browsers only allow service workers and Push on HTTPS, with `localhost` as the local exception) and keep the API on the same site so session cookies accompany notification requests. While push is disabled, the Settings UI still saves reminder preferences and explains that browser push is off. Changing VAPID keys invalidates existing browser subscriptions; users must disable and re-enable notifications on each browser.
+7. **Reminders and notifications** — enabled daily/weekly preferences are delivered by email through the backend mail transport at the user's local time, even when `PUSH_ENABLED=false`. Optional browser Web Push can be added with `PUSH_ENABLED=true`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Serve the frontend over HTTPS (browsers only allow service workers and Push on HTTPS, with `localhost` as the local exception) and keep the API on the same site so session cookies accompany notification requests. While push is disabled, the Settings UI still saves reminder preferences and explains that browser push is off while email reminders continue to work. Changing VAPID keys invalidates existing browser subscriptions; users must disable and re-enable notifications on each browser.
 
 The static host should also set gzip/Brotli compression, long-lived caching for `/assets/*` (hashed filenames), and no-cache for `index.html` and `/sw.js`.
 
-## Web Push notifications (web only)
+## Reminders and notifications (email + optional Web Push)
 
-Reminders are delivered with the browser Push API and a service worker; native mobile app push is not implemented or required. Browser push works in current desktop and Android browsers over HTTPS; on iOS/iPadOS, Web Push requires adding the web app to the Home Screen (Safari 16.4+).
+Reminder preferences are stored on the backend and delivered by email at the configured local time. Optional browser Web Push adds a second channel through the browser Push API and a service worker; native mobile app push is not implemented or required. Browser push works in current desktop and Android browsers over HTTPS; on iOS/iPadOS, Web Push requires adding the web app to the Home Screen (Safari 16.4+).
 
 - `public/sw.js` handles `push` (shows a notification with title/body/icon/tag) and `notificationclick` (focuses or opens the app at the payload's in-app URL). It is registered on app start from `src/main.jsx`.
 - `src/lib/push.js` wraps support/secure-context checks, VAPID public-key decoding (base64url to `Uint8Array`), subscription creation/removal, and the localStorage endpoint-to-server-id map used to recognise this browser among the account's subscriptions.
-- `src/components/SettingsNotifications.jsx` loads `GET /v1/notifications`, saves reminder preferences via `PATCH /v1/notifications/preferences`, and manages browser subscriptions through `POST /v1/notifications/subscriptions` and `DELETE /v1/notifications/subscriptions/{id}`. It handles disabled push (`503 push_disabled`), denied permission, unsupported browsers, missing VAPID keys and already-subscribed browsers.
+- `src/components/SettingsNotifications.jsx` loads `GET /v1/notifications`, saves reminder preferences (delivered by email; optional browser push) via `PATCH /v1/notifications/preferences`, and manages browser subscriptions through `POST /v1/notifications/subscriptions` and `DELETE /v1/notifications/subscriptions/{id}`. It handles disabled push (`503 push_disabled`), denied permission, unsupported browsers, missing VAPID keys and already-subscribed browsers.
 - Subscriptions are tied to the signed-in session on the backend, so logging out, revoking a device session or signing out everywhere removes them automatically. Old endpoints are also pruned by the backend when a push service reports them gone.
 
+## Legal pages
 
+`/terms` and `/privacy` are public, lazy-loaded, bilingual routes backed by `src/lib/legalContent.js` and rendered by `LegalLayout.jsx`. They describe the actual data model and processors (accounts, diary content, AI context, sessions, email/Web Push delivery, export and deletion, retention windows and security). Links appear on the auth screens, the app sidebar, the Settings privacy card and the legal page headers. Keep the copy aligned when data handling or providers change.
 
 ## End-to-end tests
 
@@ -229,7 +231,7 @@ npm run test:e2e:report                     # open HTML report
 
 The smoke suite runs against a shared test account created through the API in a `setup` project and removed in a `teardown` project. Destructive auth tests use a separate ephemeral account.
 
-- Guest registration, validation, forgot-password response, login and account deletion; reset-password missing-token state
+- Guest registration, validation, forgot-password response, login and account deletion; reset-password missing-token state; public Terms/Privacy pages in English and French
 - Today dashboard: done/skip/undo, measurable amount check-in, task completion, milestone highlight, journal snippet
 - Goals: status/year filters, custom animated year dropdown (mouse, keyboard, Escape) and goal creation/restore
 - Goal detail: milestones, tasks, linked habits, toggling and adding a task
@@ -261,13 +263,13 @@ If the backend repository is renamed or made private, update the checkout step (
 src/
   App.jsx              route table with lazy-loaded pages
   main.jsx             providers (router, i18n, auth)
-  components/          shell, dialogs, form fields, cards, skeletons,
+  components/          shell, dialogs, form fields, cards, skeletons, LegalLayout,
                        SettingsNotifications, SettingsDevices, SettingsDataExport
   context/             auth session state
-  lib/                 API client, i18n, formatting, validation, errors,
-                       push helpers, device description
-  pages/               Today, Goals, GoalDetail, Habits, HabitDetail,
-                       Journal, Insights, AI, Settings and auth pages
+  lib/                 API client, i18n, legalContent, formatting, validation,
+                       errors, push helpers, device description
+  pages/               Today, Goals, GoalDetail, Habits, HabitDetail, Journal,
+                       Insights, AI, Settings, Terms, Privacy and auth pages
   index.css            design tokens, layout and responsive styles
 public/
   sw.js                Web Push service worker (served at /sw.js)
