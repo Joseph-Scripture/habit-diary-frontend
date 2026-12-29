@@ -1,7 +1,7 @@
 # Render Blueprint for the Habit Diary frontend (free static site).
 #
 # Deploy the backend Blueprint first, then replace the API hostname below if
-# Render assigns a different URL than https://habit-diary-api.onrender.com.
+# Render assigns a different URL than https://habit-diary-offw.onrender.com.
 #
 # Do not set VITE_API_BASE_URL to the backend hostname directly: two separate
 # *.onrender.com services are cross-site and the SameSite=Lax session cookie
@@ -35,7 +35,7 @@ services:
       # API requests (method, body, query and Cookie are forwarded unchanged).
       - type: rewrite
         source: /v1/*
-        destination: https://habit-diary-api.onrender.com/v1/*
+        destination: https://habit-diary-offw.onrender.com/v1/*
       # SPA fallback for client-side routes.
       - type: rewrite
         source: /*

@@ -19,7 +19,7 @@ cp .env.example .env.local   # optional; see Environment variables
 npm run dev
 ```
 
-Vite serves the app at `http://localhost:5173` by default. If no `VITE_API_BASE_URL` is set, the app talks to `http://localhost:3000`.
+Vite serves the app at `http://localhost:5173` by default. The app uses same-origin `/v1/*` requests, and the Vite dev server proxies `/v1/*` to the hosted backend at `https://habit-diary-offw.onrender.com` so the session cookie stays first-party. If the backend's `CORS_ORIGINS` is restricted, include `http://localhost:5173` there to allow local dev writes through the proxy.
 
 | Script | Purpose |
 | --- | --- |
@@ -37,12 +37,12 @@ Vite only exposes variables prefixed with `VITE_`, and **inlines them at build t
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:3000` | Public base URL of the Habit Diary API, including scheme (`https://api.example.com`). A trailing slash is stripped automatically. Use `/` when the frontend host proxies `/v1/*` to the API on the same origin (recommended for Render). |
+| `VITE_API_BASE_URL` | `/` | Public base URL of the Habit Diary API, including scheme. Use `/` when the host proxies `/v1/*` to the API on the same origin (required for hosted `*.onrender.com` sites so the session cookie stays first-party). A trailing slash is stripped automatically. |
 
 Create `.env.local` (ignored by git) for local overrides:
 
 ```bash
-VITE_API_BASE_URL=http://localhost:3000
+VITE_API_BASE_URL=/
 ```
 
 Web Push configuration lives entirely on the backend (`PUSH_ENABLED` and the
@@ -52,8 +52,15 @@ Web Push configuration lives entirely on the backend (`PUSH_ENABLED` and the
 ## Production build and deployment
 
 ```bash
-VITE_API_BASE_URL=https://api.example.com npm run build
+VITE_API_BASE_URL=/ npm run build
 ```
+
+Build with `VITE_API_BASE_URL=/` when the static host proxies `/v1/*` to
+`https://habit-diary-offw.onrender.com` on the same origin (as in the Render,
+Netlify and Vercel examples below). A direct cross-origin
+`VITE_API_BASE_URL=https://habit-diary-offw.onrender.com` only works when the
+frontend and API share a site (for example custom domains under the same
+registrable domain), because the session cookie is `SameSite=Lax`.
 
 Deploy the contents of `dist/` to any static host. The app uses client-side routing, so the host must serve `index.html` for every unknown path (SPA fallback) while continuing to serve hashed files from `/assets/` directly. The build also emits `/sw.js` (the Web Push service worker); serve it from the site root with `Cache-Control: no-cache` so notification clicks and payload updates take effect without stale worker scripts.
 
@@ -71,7 +78,7 @@ site** and rewrite `/v1/*` on the frontend origin to the backend service:
 
   | Source | Destination | Action |
   | --- | --- | --- |
-  | `/v1/*` | `https://habit-diary-api.onrender.com/v1/*` | Rewrite |
+  | `/v1/*` | `https://habit-diary-offw.onrender.com/v1/*` | Rewrite |
   | `/*` | `/index.html` | Rewrite |
 
   Replace the API hostname in `render.yaml` if Render assigns a different URL
@@ -95,17 +102,22 @@ site** and rewrite `/v1/*` on the frontend origin to the backend service:
 
 ### SPA fallback examples
 
-**Netlify** (`public/_redirects`, copied into `dist/` by Vite):
+**Netlify** (`public/_redirects`, copied into `dist/` by Vite; build with
+`VITE_API_BASE_URL=/`):
 
 ```text
-/*  /index.html  200
+/v1/*  https://habit-diary-offw.onrender.com/v1/:splat  200
+/*     /index.html                                      200
 ```
 
-**Vercel** (`vercel.json`):
+**Vercel** (`vercel.json`; build with `VITE_API_BASE_URL=/`):
 
 ```json
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/v1/:path*", "destination": "https://habit-diary-offw.onrender.com/v1/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
 ```
 
@@ -138,9 +150,9 @@ server {
 
 ### Backend configuration checklist
 
-The frontend is served from one origin and calls the API from another; both must agree:
+The frontend is served from one origin and reaches the API either through a same-origin `/v1/*` proxy/rewrite or, when both share a site, directly. Both sides must agree:
 
-1. **Build-time API URL** — build with `VITE_API_BASE_URL` set to the public API origin, for example `https://api.example.com`, or to `/` when the static host proxies `/v1/*` to the API (as in the Render setup above).
+1. **Build-time API URL** — build with `VITE_API_BASE_URL=/` when the static host proxies `/v1/*` to the API (as in the Render, Netlify and Vercel setups above). Use the public API origin (for example `https://api.example.com`) only when the frontend and API are same-site.
 2. **CORS** — set the backend's `CORS_ORIGINS` to the exact frontend origin(s), comma-separated (for example `https://app.example.com`). Requests use `credentials: 'include'`; the backend allows credentials only for listed origins and rejects cross-origin state-changing requests. Keep it set even when using a same-origin `/v1/*` rewrite, because the API still validates the browser's `Origin` header on writes.
 3. **Cookies and origin layout** — authentication uses an `HttpOnly`, `SameSite=Lax`, `Secure` (on HTTPS) session cookie. Serve the frontend and API on the same site, such as `https://app.example.com` and `https://api.example.com`, or behind one origin with a reverse proxy (recommended on Render). Browsers will not send a `SameSite=Lax` cookie on cross-site `fetch` requests, and separate `*.onrender.com` services are cross-site, so proxy `/v1/*` from the static site instead of calling the backend subdomain directly.
 4. **Auth links** — set the backend's `APP_URL` to the deployed frontend origin so password-reset emails link back to the app.

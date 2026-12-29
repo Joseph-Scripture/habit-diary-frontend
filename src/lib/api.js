@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/').replace(/\/+$/, '')
 
 export class ApiError extends Error {
   constructor({ status = 0, code = 'unknown_error', message = '', fieldErrors = {}, retryAfter = null, details = null }) {
