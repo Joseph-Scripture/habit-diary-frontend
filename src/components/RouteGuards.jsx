@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { describeApiError } from '../lib/errors.js'
 import { useI18n } from '../lib/i18n.jsx'
+import { isAdmin, resolvePostLoginPath } from '../lib/role-routing.js'
 import Alert from './Alert.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import Button from './Button.jsx'
@@ -67,6 +68,27 @@ export function ProtectedRoute({ children }) {
       />
     )
   }
+  if (isAdmin(user)) return <Navigate to="/admin" replace />
+  return children
+}
+
+export function AdminRoute({ children }) {
+  const { user, loading, sessionNotice, bootstrapError, retryBootstrap } = useAuth()
+  const location = useLocation()
+  if (loading) return <AppBootSkeleton />
+  if (!user && bootstrapError) {
+    return <SessionErrorScreen error={bootstrapError} onRetry={retryBootstrap} />
+  }
+  if (!user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location, notice: sessionNotice || undefined }}
+      />
+    )
+  }
+  if (!isAdmin(user)) return <Navigate to="/" replace />
   return children
 }
 
@@ -78,7 +100,7 @@ export function GuestRoute({ children }) {
     return <SessionErrorScreen error={bootstrapError} onRetry={retryBootstrap} />
   }
   if (user) {
-    const target = location.state?.from?.pathname || '/'
+    const target = resolvePostLoginPath(user, location.state?.from?.pathname)
     return <Navigate to={target} replace />
   }
   return children

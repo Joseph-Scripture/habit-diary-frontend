@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from './components/AppShell.jsx'
-import { GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx'
+import { AdminRoute, GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx'
 import { AuthBootSkeleton } from './components/Skeleton.jsx'
 
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
@@ -19,6 +19,7 @@ const AiPage = lazy(() => import('./pages/AiPage.jsx'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'))
 const TermsPage = lazy(() => import('./pages/TermsPage.jsx'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'))
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
 
 export default function App() {
   return (
@@ -41,6 +42,14 @@ export default function App() {
           <Route path="/ai" element={<AiPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminPage />
+            </AdminRoute>
+          }
+        />
         <Route
           path="/login"
           element={

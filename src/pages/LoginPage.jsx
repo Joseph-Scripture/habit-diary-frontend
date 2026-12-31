@@ -8,6 +8,7 @@ import TextField from '../components/TextField.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useI18n } from '../lib/i18n.jsx'
 import { describeApiError, focusFirstInvalid } from '../lib/errors.js'
+import { resolvePostLoginPath } from '../lib/role-routing.js'
 import { validateEmail, validateLoginPassword } from '../lib/validation.js'
 
 export default function LoginPage() {
@@ -60,8 +61,8 @@ export default function LoginPage() {
 
     setSubmitting(true)
     try {
-      await login({ email: email.trim().toLowerCase(), password })
-      const target = location.state?.from?.pathname || '/'
+      const user = await login({ email: email.trim().toLowerCase(), password })
+      const target = resolvePostLoginPath(user, location.state?.from?.pathname)
       navigate(target, { replace: true })
     } catch (err) {
       const described = describeApiError(err, t)

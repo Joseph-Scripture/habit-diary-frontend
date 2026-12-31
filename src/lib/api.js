@@ -248,6 +248,10 @@ export const exportApi = {
     apiDownload(`/v1/me/export${buildQuery({ format })}`, options),
 }
 
+export const adminApi = {
+  overview: (signal) => apiFetch('/v1/admin/overview', { signal }),
+}
+
 export const notificationsApi = {
   get: (signal) => apiFetch('/v1/notifications', { signal }),
   updatePreferences: (payload) =>
