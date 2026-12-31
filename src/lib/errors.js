@@ -23,6 +23,17 @@ export function describeApiError(err, t) {
     return { banner: t('errNetwork'), fieldErrors: {} }
   }
 
+  // Check credential/token errors before the generic 401 fallback: login and
+  // password confirmation return 401 with invalid_credentials, which must not
+  // be mistaken for an expired session.
+  if (err.code === 'invalid_credentials') {
+    return { banner: t('errInvalidCredentials'), fieldErrors: {} }
+  }
+
+  if (err.code === 'invalid_token') {
+    return { banner: t('errInvalidToken'), fieldErrors: {} }
+  }
+
   if (err.status === 401 || err.code === 'unauthenticated') {
     return { banner: t('errSessionExpired'), fieldErrors: {} }
   }
@@ -30,14 +41,6 @@ export function describeApiError(err, t) {
   if (err.code === 'email_taken') {
     const msg = t('errEmailTaken')
     return { banner: msg, fieldErrors: { email: msg } }
-  }
-
-  if (err.code === 'invalid_credentials') {
-    return { banner: t('errInvalidCredentials'), fieldErrors: {} }
-  }
-
-  if (err.code === 'invalid_token') {
-    return { banner: t('errInvalidToken'), fieldErrors: {} }
   }
 
   if (err.code === 'rate_limited' || err.code === 'ai_rate_limited') {
