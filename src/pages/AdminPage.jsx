@@ -43,7 +43,7 @@ function AdminSkeleton({ t }) {
   return (
     <SkeletonRegion label={t('adminLoading')}>
       <div className="admin-summary-grid">
-        {[0, 1, 2].map((index) => (
+        {[0, 1].map((index) => (
           <div className="card admin-stat-card" key={index}>
             <Skeleton w={42} h={42} r={12} />
             <div className="skeleton-stack skeleton-grow">
@@ -178,8 +178,7 @@ export default function AdminPage() {
   }, [loggingOut, logout, t])
 
   const series = Array.isArray(data?.requestsPerMinute) ? data.requestsPerMinute : []
-  const networks = Array.isArray(data?.networks) ? data.networks : []
-  const requestsLastMinute = Number(data?.requestsLastMinute) || 0
+  const users = Array.isArray(data?.users) ? data.users : []
 
   const counts = series.map((point) => Math.max(0, Number(point.requests) || 0))
   const peak = counts.length > 0 ? Math.max(...counts) : 0
@@ -308,14 +307,6 @@ export default function AdminPage() {
                 detail={t('adminRequestsDetail')}
                 lang={lang}
               />
-              <SummaryCard
-                icon="fa-diagram-project"
-                tone="sky"
-                label={t('adminActiveNetworks')}
-                value={data.activeNetworks}
-                detail={t('adminNetworksDetail')}
-                lang={lang}
-              />
             </section>
 
             <section className="card admin-card" aria-labelledby="admin-chart-title">
@@ -380,64 +371,59 @@ export default function AdminPage() {
               </table>
             </section>
 
-            <section className="card admin-card" aria-labelledby="admin-networks-title">
+            <section className="card admin-card" aria-labelledby="admin-users-title">
               <div className="card-head admin-card-head">
                 <div>
-                  <h2 id="admin-networks-title">{t('adminNetworksTitle')}</h2>
-                  <p className="admin-card-hint">{t('adminNetworksHint')}</p>
+                  <h2 id="admin-users-title">{t('adminUsersTitle')}</h2>
+                  <p className="admin-card-hint">{t('adminUsersListHint')}</p>
                 </div>
                 <span className="chip chip-outline">
-                  <i className="fa-solid fa-lock" aria-hidden="true" />
-                  {t('adminActiveNetworks')}: {formatCount(data.activeNetworks, lang)}
+                  <i className="fa-solid fa-user-plus" aria-hidden="true" />
+                  {t('adminUsersTotal')}: {formatCount(data.usersTotal, lang)}
                 </span>
               </div>
 
-              {networks.length === 0 ? (
+              {users.length === 0 ? (
                 <div className="admin-empty">
                   <div className="admin-empty-icon" aria-hidden="true">
-                    <i className="fa-solid fa-inbox" />
+                    <i className="fa-solid fa-user-plus" />
                   </div>
-                  <h3>{t('adminNoNetworksTitle')}</h3>
-                  <p>{t('adminNoNetworksBody')}</p>
+                  <h3>{t('adminNoUsersTitle')}</h3>
+                  <p>{t('adminNoUsersBody')}</p>
                 </div>
               ) : (
                 <div className="admin-table-wrap">
-                  <table className="admin-table">
+                  <table className="admin-table admin-users-table">
                     <thead>
                       <tr>
                         <th scope="col">#</th>
-                        <th scope="col">{t('adminNetworkColumn')}</th>
-                        <th scope="col" className="admin-num">
-                          {t('adminRequestsColumn')}
-                        </th>
-                        <th scope="col" className="admin-num">
-                          {t('adminShareColumn')}
-                        </th>
+                        <th scope="col">{t('adminNameColumn')}</th>
+                        <th scope="col">{t('adminEmailColumn')}</th>
+                        <th scope="col">{t('adminRoleColumn')}</th>
+                        <th scope="col">{t('adminJoinedColumn')}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {networks.map((entry, index) => {
-                        const count = Number(entry.requests) || 0
-                        const share = requestsLastMinute > 0
-                          ? Math.min(100, (count / requestsLastMinute) * 100)
-                          : 0
+                      {users.map((entry, index) => {
+                        const name = String(entry.name || '').trim()
+                        const email = String(entry.email || '').trim()
+                        const isAdminUser = entry.role === 'admin'
+                        const joined = formatDateTime(entry.createdAt, lang)
                         return (
-                          <tr key={entry.network || index}>
+                          <tr key={entry.id || `${email}-${index}`}>
                             <td className="admin-rank">{index + 1}</td>
                             <td>
-                              <code className="admin-network">{entry.network}</code>
+                              <strong className="admin-user-name">{name || '—'}</strong>
                             </td>
-                            <td className="admin-num">
-                              <strong>{formatCount(count, lang)}</strong>
+                            <td>
+                              <span className="admin-user-email">{email || '—'}</span>
                             </td>
-                            <td className="admin-num">
-                              <div className="admin-share">
-                                <span>{formatCount(Number(share.toFixed(1)), lang)}%</span>
-                                <span className="admin-share-track" aria-hidden="true">
-                                  <span style={{ width: `${Math.max(2, share)}%` }} />
-                                </span>
-                              </div>
+                            <td>
+                              <span className={`admin-role${isAdminUser ? ' is-admin' : ''}`}>
+                                {t(isAdminUser ? 'adminRoleAdmin' : 'adminRoleUser')}
+                              </span>
                             </td>
+                            <td className="admin-joined">{joined || '—'}</td>
                           </tr>
                         )
                       })}
@@ -445,11 +431,6 @@ export default function AdminPage() {
                   </table>
                 </div>
               )}
-
-              <div className="admin-privacy-note">
-                <i className="fa-solid fa-shield-halved" aria-hidden="true" />
-                <p>{t('adminNetworksPrivacy')}</p>
-              </div>
             </section>
 
             <p className="admin-traffic-note">{t('adminTrafficNote')}</p>
